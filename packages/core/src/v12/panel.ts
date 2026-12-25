@@ -524,7 +524,7 @@ function $(id) {
       classList: {
         add: (...n: string[]) => n.forEach((x) => classes.add(x)),
         remove: (...n: string[]) => n.forEach((x) => classes.delete(x)),
-        toggle: (n: string, force?: boolean) => { const on = force ?? !classes.has(n); if (on) classes.add(n); else classes.delete(n); return on; },
+        toggle: (n: string, force?: boolean) => { const on = force === undefined ? !classes.has(n) : !!force; if (on) classes.add(n); else classes.delete(n); return on; },
         contains: (n: string) => classes.has(n),
       },
       setAttribute: () => {},

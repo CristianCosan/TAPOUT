@@ -40,7 +40,6 @@ export function endFly() {
   G.FLY = null;
   flyEl.hidden = true;
   $('game').classList.remove('flying');
-  fgx.clearRect(0, 0, W, H);
   if (d) d();
 }
 flyEl.addEventListener('click', endFly);
@@ -53,7 +52,17 @@ export function drawFly() {
   }
   const per = dur / 3,
     w = wxNow(),
-    g = fgx;
+    g = fgx,
+    // The land fills whatever shape the box has; the words keep their size on the screen.
+    dpr = Math.min(2, devicePixelRatio || 1),
+    cw = flyEl.clientWidth,
+    ch = flyEl.clientHeight,
+    sc = Math.max((cw * dpr) / W, (ch * dpr) / H);
+  if (flyEl.width !== Math.round(cw * dpr) || flyEl.height !== Math.round(ch * dpr)) {
+    flyEl.width = Math.round(cw * dpr);
+    flyEl.height = Math.round(ch * dpr);
+  }
+  g.setTransform(sc, 0, 0, sc, (cw * dpr - W * sc) / 2, (ch * dpr - H * sc) / 2);
   g.fillStyle = '#000';
   g.fillRect(0, 0, W, H);
   for (let i = 0; i < 3; i++) {
@@ -113,6 +122,8 @@ export function drawFly() {
   g.fillStyle = v;
   g.fillRect(0, 0, W, H);
   // the words: one at a time in the middle
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const u = Math.max(0.52, Math.min(1.5, Math.min(cw / 1100, ch / 700)));
   const seg = (dur - 1) / lines.length;
   lines.forEach((ln, i) => {
     const a = t - 0.5 - i * seg;
@@ -125,22 +136,22 @@ export function drawFly() {
     g.shadowBlur = 18;
     g.fillStyle = css(C.snow, al);
     const [big, small] = Array.isArray(ln) ? ln : [ln, ''];
-    g.font = `700 ${i === 0 ? 84 : 56}px "Barlow Condensed",sans-serif`;
+    g.font = `700 ${(i === 0 ? 92 : 64) * u}px "Barlow Condensed",sans-serif`;
     try {
-      g.letterSpacing = (i === 0 ? 10 : 4) + 'px';
+      g.letterSpacing = (i === 0 ? 5 : 2) * u + 'px';
     } catch {
     // Private window or a full disk: play on without it.
   }
-    g.fillText(big.toUpperCase(), W / 2, H / 2 - (small ? 24 : 0));
+    g.fillText(big, cw / 2, ch / 2 - (small ? 26 * u : 0));
     if (small) {
-      g.font = '500 34px "Barlow Condensed",sans-serif';
+      g.font = `500 ${Math.max(18, 36 * u)}px "Barlow Condensed",sans-serif`;
       try {
-        g.letterSpacing = '5px';
+        g.letterSpacing = 1.5 * u + 'px';
       } catch {
     // Private window or a full disk: play on without it.
   }
       g.fillStyle = css(C.snow, al * 0.85);
-      g.fillText(small.toUpperCase(), W / 2, H / 2 + 46);
+      g.fillText(small, cw / 2, ch / 2 + 46 * u);
     }
     g.restore();
   });

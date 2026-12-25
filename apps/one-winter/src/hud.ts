@@ -1,182 +1,199 @@
-import { PATHS, SECTIONS, doHere, entryMap, runEntry, travel } from './actions.ts';
-import { clamp } from './art.ts';
-import { $, acts, hud, logEl, modalEl } from './dom.ts';
-import { SCENES, ensureScene } from './map.ts';
-import { hurry, busy, seeAgain } from './scene.ts';
+// Everything around the picture: the day, the places, the bars, the conditions, what you own, the list, the last line.
+import { BAR_TEXT, SCREEN_TEXT, type BarId } from '@tapout/content';
+import { doHere, packCard, travel } from './actions.ts';
+import { $, hud, logEl, modalEl, teller } from './dom.ts';
+import { onShape, screen } from './layout.ts';
+import { icon } from './icons.ts';
+import { drawList, ghost } from './list.ts';
+import { ensureScene } from './map.ts';
+import { popDown, explains } from './pop.ts';
+import { busy, hurry, seeAgain } from './scene.ts';
 import { SES, T, vDusk } from './run.ts';
 import { G } from './state.ts';
+import { conditions, things } from './things.ts';
 import { WXL, carryWords, hhmm, noEmo } from './words.ts';
+import { clamp } from './world/ink.ts';
 
-export const ICONS = {
-  wood: '<rect x="3" y="12" width="17" height="6" rx="3" fill="#7a5532"/><rect x="5" y="6" width="17" height="6" rx="3" fill="#8a6038"/><circle cx="6" cy="15" r="3" fill="#d9b483" stroke="#7a5532"/><circle cx="8" cy="9" r="3" fill="#e2bf8e" stroke="#8a6038"/><circle cx="8" cy="9" r="1" fill="#b08858"/>',
-  fish: '<path d="M2 12c3-5 11-6 15 0-4 6-12 5-15 0z" fill="#8fa7b0"/><path d="M4 12c3 2 9 3 13 0" stroke="#c9d6da" stroke-width="1.4" fill="none"/><path d="M17 12l5-4v8z" fill="#6f8a94"/><circle cx="6" cy="10.8" r="1" fill="#22303a"/>',
-  hare: '<ellipse cx="13" cy="16" rx="7" ry="5" fill="#e6e2d6"/><circle cx="7" cy="13" r="3.4" fill="#ece8dc"/><ellipse cx="6" cy="6.5" rx="1.6" ry="4.6" fill="#ece8dc" transform="rotate(-12 6 6.5)"/><ellipse cx="9" cy="6.8" rx="1.6" ry="4.6" fill="#ddd8ca" transform="rotate(10 9 6.8)"/><circle cx="6" cy="12.5" r=".8" fill="#22303a"/><circle cx="20" cy="15" r="1.6" fill="#fff"/>',
-  fire: '<path d="M12 3c2 3 5 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z" fill="#f0a040"/><path d="M12 8c1 2 2 3 2 5a2 2 0 0 1-4 0c0-1 1-2 2-5z" fill="#ffd27a"/><rect x="3" y="17" width="18" height="3" rx="1.5" fill="#7a5532" transform="rotate(-12 12 18.5)"/><rect x="3" y="17" width="18" height="3" rx="1.5" fill="#8a6038" transform="rotate(12 12 18.5)"/>',
-  pitch:
-    '<rect x="6" y="9" width="12" height="11" rx="2" fill="#8a9294"/><rect x="5" y="7" width="14" height="3" rx="1" fill="#a9b0b2"/><path d="M9 12c1 3 0 5 3 6 3-1 2-3 3-6z" fill="#e0a040"/><circle cx="12" cy="5" r="1.6" fill="#e0a040"/>',
-  ankle:
-    '<path d="M8 3h6v10l5 4v3H7l1-7z" fill="#5a4a3e"/><rect x="7" y="8" width="8" height="5" rx="1" fill="#e8e2d2"/><path d="M8 10.5h6" stroke="#c9a" stroke-width="1"/>',
+const BARS: BarId[] = ['energy', 'health', 'hunger', 'thirst', 'warmth', 'morale', 'stress'];
+const SITES = ['camp', 'shore', 'woods'] as const;
+/** Replaces a row only when what it shows has changed. */
+const was = new Map<string, string>();
+const fresh = (id: string, key: unknown): boolean => {
+  const k = JSON.stringify(key);
+  if (was.get(id) === k) return false;
+  was.set(id, k);
+  return true;
 };
-export const OPEN = {};
-export const BARS = [
-  ['energy', 'Energy', '#E0B050'],
-  ['health', 'Health', '#7F9DAD'],
-  ['hunger', 'Food', '#A7AC98'],
-  ['thirst', 'Water', '#6F9FC0'],
-  ['warmth', 'Warmth', '#D07A2C'],
-  ['morale', 'Morale', '#E4E7E3'],
-  ['stress', 'Stress', '#9C6B8E'],
-];
-export function refresh() {
+const text = (id: string): string => {
+  const x = G.VW?.hud.get(id);
+  return x ? noEmo(carryWords(String(x.html || (x.text ?? '')).replace(/<[^>]+>/g, ''))) : '';
+};
+
+$('phone').innerHTML = icon('phone');
+$('optBtn').innerHTML = icon('menu');
+$('phone').setAttribute('aria-label', SCREEN_TEXT.phone);
+$('optBtn').setAttribute('aria-label', SCREEN_TEXT.menu);
+$('phone').title = `${SCREEN_TEXT.phone} (P)`;
+$('optBtn').title = `${SCREEN_TEXT.menu} (Esc)`;
+export function takePhone(): void {
+  if (!G.V || G.V.over || !modalEl.hidden || G.FLY || G.CINE) return;
+  if (busy()) hurry();
+  SES.click('confirmTapOut()');
+}
+$('phone').onclick = takePhone;
+
+function bars(): void {
+  if (!hud.childElementCount) {
+    for (const k of BARS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bar';
+      b.dataset.bar = k;
+      b.innerHTML = `${icon(k)}<i class="track"><span></span><em></em></i><b></b>`;
+      b.setAttribute('aria-label', BAR_TEXT[k].name);
+      explains(b, () => ({ name: `${BAR_TEXT[k].name} ${Math.round(G.V[k])}`, words: BAR_TEXT[k].words, ...(k === 'energy' ? { extra: `Of ${Math.round(G.V.maxEnergy)} today.` } : {}) }));
+      hud.append(b);
+    }
+  }
+  for (const b of hud.querySelectorAll<HTMLElement>('.bar')) {
+    const k = b.dataset.bar as BarId, v = clamp(k === 'energy' ? (G.V.energy / G.V.maxEnergy) * 100 : G.V[k], 0, 100);
+    b.style.setProperty('--v', `${v}%`);
+    b.classList.toggle('low', k === 'stress' ? v > 70 : v < 30);
+    b.querySelector('b')!.textContent = String(Math.round(G.V[k]));
+  }
+  ghost(null);
+}
+
+function rows(): void {
+  const cs = conditions();
+  if (fresh('conds', cs)) {
+    const box = $('conds') as HTMLElement, had = new Set((box.dataset.ids ?? '').split(' '));
+    box.dataset.ids = cs.map((c) => c.id).join(' ');
+    box.replaceChildren(...cs.map((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      // A new one says its name for a while, then only the picture stays.
+      b.className = `cond ${c.good ? 'good' : 'bad'}${had.has(c.id) ? '' : ' new'}`;
+      b.innerHTML = `${icon(c.icon)}<b>${c.name}</b>`;
+      b.setAttribute('aria-label', c.name);
+      explains(b, () => ({ name: c.name, words: c.words }));
+      return b;
+    }));
+  }
+  const ts = things();
+  if (fresh('owned', [ts, G.V.over])) {
+    $('owned').replaceChildren(...ts.map((t) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'own' + (t.low ? ' none' : '') + (t.extra && t.id !== 'carry' ? ' off' : '');
+      b.dataset.thing = t.id;
+      b.innerHTML = `${icon(t.icon)}<b>${t.n}</b>`;
+      b.setAttribute('aria-label', `${t.name} ${t.n}`);
+      explains(b, () => ({
+        name: t.n && t.id !== 'fire' ? `${t.name}: ${t.n}` : t.name, words: t.words, ...(t.extra ? { extra: t.extra } : {}),
+        ...(t.use ? { button: { text: t.use.text, off: G.V.over || !!t.low, go: () => useNow(t.use!.on) } } : {}),
+      }));
+      return b;
+    }));
+    fitOwned();
+  }
+}
+/** Never two rows and never a scroll bar: what doesn't fit stands behind one last button, in the pack. */
+function fitOwned(): void {
+  const box = $('owned') as HTMLElement, all = [...box.querySelectorAll<HTMLElement>('.own:not(.rest)')];
+  if (!all.length) return;
+  let rest = box.querySelector<HTMLButtonElement>('.rest');
+  all.forEach((b) => (b.hidden = false));
+  if (rest) rest.hidden = true;
+  const room = screen.shape === 'wide' ? innerWidth - ($('acts') as HTMLElement).offsetWidth - box.getBoundingClientRect().left - 24 : box.clientWidth;
+  const need = (): number => all.reduce((a, b) => a + b.offsetWidth, rest && !rest.hidden ? rest.offsetWidth : 0) + 12;
+  if (need() <= room) return;
+  if (!rest) {
+    rest = document.createElement('button');
+    rest.type = 'button';
+    rest.className = 'own rest';
+    rest.onclick = packCard;
+    box.append(rest);
+  }
+  rest.hidden = false;
+  for (let i = all.length - 1, n = 1; i > 3; i--, n++) {
+    all[i]!.hidden = true;
+    rest.innerHTML = `<b>+${n}</b>`;
+    rest.setAttribute('aria-label', `${n} more, in your pack`);
+    if (need() <= room) break;
+  }
+}
+onShape(fitOwned);
+export function useNow(on: string): void {
+  if (!G.V || G.V.over || !modalEl.hidden || G.FLY || G.CINE) return;
+  if (busy()) hurry();
+  doHere(on);
+}
+
+function tabs(): void {
+  const list = SITES.map((k) => {
+    const t = G.VW.hud.get('tab-' + k), way = text('tt-' + k), walk = /walk (.+?)(?: · .*)?$/.exec(way)?.[1] ?? '';
+    return { k, here: k === G.V.loc, off: k !== G.V.loc && (!!t?.disabled || G.V.over), walk: walk.replace(/(\d)min/, '$1 min').replace(/(\d)h/, '$1 h '), way };
+  });
+  if (!fresh('map', list)) return;
+  $('map').replaceChildren(...list.map((q) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = q.here ? 'here' : '';
+    b.innerHTML = `<b>${SCREEN_TEXT.places[q.k]}</b><small>${q.here ? '' : q.walk}</small>`;
+    b.disabled = q.here || q.off;
+    b.title = q.here ? SCREEN_TEXT.here : `${q.way.replace(/(\d)min/, '$1 min')} (${q.k[0]!.toUpperCase()})`;
+    b.setAttribute('aria-current', String(q.here));
+    b.onclick = () => {
+      if (busy()) hurry();
+      travel(q.k);
+    };
+    return b;
+  }));
+}
+
+/** The last line of the story. It stays a few seconds, longer when it is longer, and then lets the picture be. */
+const SAY = { t: 0 as ReturnType<typeof setTimeout> | 0, last: '' };
+export function say(line: string, secs?: number): void {
+  const t = noEmo(line);
+  if (!t) return;
+  SAY.last = t;
+  clearTimeout(SAY.t);
+  logEl.textContent = t;
+  logEl.classList.add('on');
+  SAY.t = setTimeout(() => logEl.classList.remove('on'), (secs ?? 3.2 + t.length * 0.055) * 1000);
+}
+teller.say = (t) => say(t);
+export const hush = (): void => logEl.classList.remove('on');
+
+export function refresh(): void {
   if (!G.S) return;
   G.current = ensureScene(G.S.site);
   seeAgain();
+  const game = $('game') as HTMLElement;
+  game.classList.toggle('idle', !G.V);
   if (!G.V) {
-    $('cDay').textContent = 'DAY 1 · 6:00';
-    $('cWx').textContent = '';
-    $('cFc').textContent = '';
-    $('rivals').innerHTML = '';
-    hud.innerHTML = '';
-    $('gear').innerHTML = '';
-    acts.innerHTML = '';
-    $('map').innerHTML = '';
+    was.clear();
+    for (const id of ['hud', 'conds', 'owned', 'map']) $(id).replaceChildren();
+    drawList();
+    popDown();
     return;
   }
-  const h = G.VW.hud,
-    ht = (id) => (h.get(id) ? noEmo(carryWords(String(h.get(id).html || (h.get(id).text ?? '')).replace(/<[^>]+>/g, ''))) : '');
-  $('cDay').textContent = `DAY ${G.V.day} · ${hhmm(G.V.hour)}`;
+  $('cDay').innerHTML = `<b>Day ${G.V.day}</b> ${hhmm(G.V.hour)}`;
   $('cWx').textContent = WXL();
-  $('cFc').textContent = ht('chip-wet') + ' · ' + ht('pillWeight');
-  {
-    const a = T.dawnHour(),
-      b = vDusk() + 1.5,
-      el = $('cSlots');
-    el.innerHTML = `<b style="width:${clamp((G.V.hour - a) / (b - a), 0, 1) * 100}%"></b><u style="left:${((vDusk() - a) / (b - a)) * 100}%"></u>`;
-  }
-  $('rivals').innerHTML = `<b>${T.rivalsShown()}</b> ${T.rivalsShown() === 1 ? 'rival' : 'rivals'} left`;
-  $('rivals').hidden = false; // Sir 11-19: "show"
-  const mp = $('map');
-  mp.innerHTML = '';
-  ['camp', 'shore', 'woods'].forEach((k) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = SCENES[k].name;
-    if (k === G.V.loc) b.className = 'here';
-    const tb = h.get('tab-' + k);
-    b.disabled = k === G.V.loc || !!(tb && tb.disabled) || G.V.over;
-    b.title = ht('tt-' + k) + ` (${k[0].toUpperCase()})`;
-    b.onclick = () => travel(k);
-    mp.appendChild(b);
-  });
-  const bar = (k, n, c) => {
-    const v = k === 'energy' ? (G.V.energy / G.V.maxEnergy) * 100 : G.V[k],
-      val = k === 'energy' ? ht('val-energy') : Math.round(G.V[k]),
-      low = k === 'stress' ? v > 75 : v < 25;
-    return `<div class="row${low ? ' low' : ''}"><span>${n}</span><div class="bar"><span style="width:${clamp(v, 0, 100)}%;--c:${c}"></span></div><b>${val}</b></div>`;
-  };
-  const chips = [
-    ht('chip-fire'),
-    ht('chip-shelter'),
-    !(h.get('chip-injury') || {}).hidden ? ht('chip-injury') : '',
-    !(h.get('chip-wolf') || {}).hidden ? ht('chip-wolf') : '',
-    ht('conditionChips'),
-    ht('carryChips'),
-    ht('gearChips'),
-  ].filter(Boolean);
-  hud.innerHTML = BARS.map(([k, n, c]) => bar(k, n, c)).join('') + `<p class="chips">${chips.join(' · ')}</p>`;
-  const ic = (k, n, title, off) =>
-    `<span class="${off ? 'off' : ''}" title="${title}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${n ? `<i>${n}</i>` : ''}</span>`;
-  const food = [
-    ['eatBerriesBtn', 'eatBerries()', 'Berries'],
-    ['eatCookedBtn', 'eatCooked()', 'Meal'],
-    ['eatSmokedBtn', 'eatSmoked()', 'Smoked'],
-    ['drinkBtn', 'actDrink()', 'Water'],
-  ];
-  $('gear').innerHTML =
-    `<div class="inv">${ic('wood', G.V.stock.wood, 'Logs: ' + G.V.stock.wood, !G.V.stock.wood)}${ic('fire', G.S.fire > 0 ? Math.ceil(G.S.fire) + 'h' : 0, G.S.fire > 0 ? `Fire: about ${Math.ceil(G.S.fire)} more hours` : 'Fire: out', !(G.S.fire > 0))}</div>
-    <div class="eat">${food
-      .map(([id, on, t]) => {
-        const x = h.get(id);
-        if (!x || x.hidden) return '';
-        return `<button type="button" data-on="${on}" ${x.disabled || G.V.over ? 'disabled' : ''} title="${ht(id)}">${t} <b>${(ht(id).match(/\d+(\/\d+)?/) || [''])[0]}</b></button>`;
-      })
-      .join('')}</div>`;
-  $('gear')
-    .querySelectorAll('button[data-on]')
-    .forEach(
-      (b) =>
-        (b.onclick = () => {
-          if (!modalEl.hidden || G.FLY || G.CINE) return;
-          if (busy()) hurry();
-          doHere(b.dataset.on);
-        }),
-    );
-  // the actions: Sir's sections, one open at a time
-  const m = entryMap(),
-    loc = G.V.loc,
-    secs = [...(SECTIONS[loc] || []), ...SECTIONS.all]
-      .map(([t, ids]) => [t, ids.map((i) => m.get(i)).filter((e) => e && e.visible)])
-      .filter(([, es]) => es.length);
-  const hunt = secs.find(([t]) => t === 'Hunt chain');
-  if (hunt) OPEN[loc] = 'Hunt chain';
-  if (!secs.some(([t]) => t === OPEN[loc])) OPEN[loc] = (secs.find(([, es]) => es.some((e) => e.enabled)) || secs[0] || [''])[0];
-  acts.innerHTML = `<h3>${SCENES[loc].name} · ${hhmm(G.V.hour)}</h3>${ht('signsLine') && loc !== 'camp' ? `<p class="signs">${ht('signsLine')}</p>` : ''}`;
-  secs.forEach(([t, es]) => {
-    const hd = document.createElement('button');
-    hd.type = 'button';
-    hd.className = 'sec' + (OPEN[loc] === t ? ' on' : '');
-    hd.innerHTML = `${t}<span>${es.filter((e) => e.enabled).length}/${es.length}</span>`;
-    hd.onclick = () => {
-      OPEN[loc] = OPEN[loc] === t ? '' : t;
-      refresh();
-    };
-    acts.appendChild(hd);
-    if (OPEN[loc] !== t) return;
-    es.forEach((e) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'act';
-      b.dataset.id = e.id;
-      b.innerHTML = `<b>${noEmo(e.label)}</b>${e.detail ? `<small>${noEmo(e.detail)}</small>` : ''}`;
-      b.disabled = (!e.enabled && !PATHS[e.id]) || G.V.over;
-      if (!e.enabled && PATHS[e.id]) b.style.opacity = '.6';
-      b.onclick = () => {
-        if (!modalEl.hidden || G.FLY || G.CINE) return;
-        runEntry(e);
-      };
-      acts.appendChild(b);
-    });
-  });
-  const night = document.createElement('div');
-  night.className = 'night';
-  [
-    ['sleep', 'Sleep'],
-    ['early', 'Turn in early'],
-  ].forEach(([id, t]) => {
-    const e = m.get(id);
-    if (!e || !e.visible) return;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'act';
-    b.innerHTML = `<b>${t}</b><small>${noEmo(e.detail)}</small>`;
-    b.disabled = !e.enabled;
-    b.onclick = () => {
-      if (!modalEl.hidden || G.FLY || G.CINE) return;
-      runEntry(e);
-    };
-    night.appendChild(b);
-  });
-  const tp = document.createElement('button');
-  tp.type = 'button';
-  tp.className = 'act phone';
-  tp.innerHTML = '<b>Sat phone</b>';
-  tp.disabled = !!(h.get('tapBtn') || {}).disabled || G.V.over;
-  tp.onclick = () => {
-    if (!modalEl.hidden || G.FLY || G.CINE) return;
-    SES.click('confirmTapOut()');
-  };
-  night.appendChild(tp);
-  acts.appendChild(night);
-  [...acts.querySelectorAll<HTMLElement>('.act')].slice(0, 9).forEach((b, i) => (b.dataset.k = String(i + 1)));
-  logEl.innerHTML = G.S.log.map((l) => `<p>${l}</p>`).join('');
+  // One thin line for the daylight: how much is gone, and where dusk is.
+  const a = T.dawnHour(), b = vDusk() + 1.5, sun = $('cSun') as HTMLElement;
+  sun.style.setProperty('--gone', `${clamp((G.V.hour - a) / (b - a), 0, 1) * 100}%`);
+  sun.style.setProperty('--dusk', `${((vDusk() - a) / (b - a)) * 100}%`);
+  $('rivals').textContent = SCREEN_TEXT.rivals(T.rivalsShown());
+  const ph = $('phone') as HTMLButtonElement, tap = G.VW.hud.get('tapBtn');
+  ph.disabled = !!tap?.disabled || G.V.over;
+  ph.classList.toggle('warm', !!tap?.classes.includes('phoneWarm'));
+  ph.classList.toggle('pulse', !!tap?.classes.includes('phonePulse'));
+  tabs();
+  bars();
+  rows();
+  drawList();
+  const line = G.S.log[G.S.log.length - 1], n = (G.V.log || []).length;
+  if (line && fresh('say', [n, line])) say(line);
 }

@@ -1,6 +1,10 @@
-import { btn, cardEl, closeModal, log, modalEl, openModal } from './dom.ts';
+import { backBtn, btn, cardEl, closeModal, log, modalEl, openModal } from './dom.ts';
+import { PACK_TEXT, SCREEN_TEXT } from '@tapout/content';
+import type { UpgradeId } from '@tapout/core';
 import { refresh } from './hud.ts';
-import { hasKit } from './kit.ts';
+import { things } from './things.ts';
+import { icon } from './icons.ts';
+import { hasKit, kitIcon, kitName } from './kit.ts';
 import { SCENES } from './map.ts';
 import { maybeEvent } from './nightcards.ts';
 import { nextTree, placeOf, treeOf } from './places.ts';
@@ -9,51 +13,9 @@ import { busy, him, leave, perform, performId, walkTo } from './scene.ts';
 import { ON_THE_SPOT, doingOf, type Doing } from './doing.ts';
 import { sfx } from './sound.ts';
 import { G } from './state.ts';
-import { carryWords, clockStr, durStr, noEmo } from './words.ts';
+import { clockStr, durStr, noEmo } from './words.ts';
 
 export const ACTIONS = {};
-export const SECTIONS = {
-  camp: [
-    [
-      'Fire & food',
-      ['a-fire', 'a-friction', 'a-firenoferro', 'a-boil', 'a-cook', 'a-smoke', 'a-smokeHuge', 'a-woodCamp', 'a-wood', 'a-rocks', 'a-dropoff'],
-    ],
-    [
-      'Build & craft',
-      [
-        'a-shelter',
-        'a-dugout',
-        'a-insulate',
-        'a-firepit',
-        'a-rack',
-        'a-hugeRack',
-        'a-cache',
-        'a-jug',
-        'a-picker',
-        'a-campSnares',
-        'a-stove',
-        'a-reflector',
-        'a-shingles',
-        'a-snowWall',
-      ],
-    ],
-    ['Gear & repairs', ['a-sharpenAxe', 'a-maintainFerro', 'a-haftAxe', 'a-repairBoots', 'a-patchRoof', 'a-poultice']],
-    ['Comforts', ['a-flute', 'a-chair', 'a-table', 'a-bed', 'a-confess', 'a-treemark', 'a-feedjay', 'a-wash', 'a-letterPartner', 'a-letterParents']],
-  ],
-  shore: [
-    ['Fishing', ['a-lines', 'a-iceLine', 'a-iceFish', 'a-checkIce', 'a-iceCache', 'a-moveLine', 'a-net', 'a-deploynet', 'a-checkShore']],
-    ['Shoreline', ['a-fetch', 'a-rocks', 'a-clay', 'a-stream']],
-  ],
-  woods: [
-    ['Food', ['a-forage', 'a-snare', 'a-moveSnare', 'a-checkTraps']],
-    ['The hunt', ['a-scout']],
-    ['Materials', ['a-wood', 'a-firewood', 'a-moss']],
-  ],
-  all: [
-    ['Hunt chain', ['a-follow', 'a-shot', 'a-trail', 'a-carve', 'a-haul', 'a-invest']],
-    ['Recover & call', ['a-tinder', 'a-call', 'a-music', 'a-rest', 'a-sitwatch', 'a-poultice']],
-  ],
-};
 export const SPOTS = {
   camp: {
     fire: ['a-fire', 'a-friction', 'a-firenoferro', 'a-boil', 'a-cook', 'a-firepit', 'a-stove', 'a-reflector', 'a-jug'],
@@ -98,31 +60,35 @@ export const SPOTNAME = {
   snag: 'Old snag',
   tree: 'Spruce',
 };
-export const PATHS = { 'a-shelter': 'shelter', 'a-dugout': 'dugout', 'a-firepit': 'firepit', 'a-rack': 'rack', 'a-cache': 'cache' };
+export const PATHS: Record<string, UpgradeId> = { 'a-shelter': 'shelter', 'a-dugout': 'dugout', 'a-firepit': 'firepit', 'a-rack': 'rack', 'a-cache': 'cache' };
 export const entryMap = () => {
   const m = new Map();
   (G.VW ? G.VW.panel : []).forEach((e) => m.set(e.id, e));
-  const h = G.VW && G.VW.hud,
-    ht = (id) => (h && h.get(id) ? noEmo(String(h.get(id).html || (h.get(id).text ?? '')).replace(/<[^>]+>/g, '')) : '');
+  const h = G.VW && G.VW.hud;
   if (h) {
     m.set('sleep', {
       id: 'sleep',
-      label: 'Sleep',
+      label: SCREEN_TEXT.sleep.name,
       onclick: 'actSleep()',
       loc: 'all',
       visible: true,
       enabled: !(h.get('sleepBtn') || {}).disabled && !G.V.over,
-      detail: ht('sleep-sub'),
+      detail: G.V.loc === 'camp' ? SCREEN_TEXT.sleep.words : SCREEN_TEXT.sleep.walk,
     });
     m.set('early', {
       id: 'early',
-      label: ht('early-label') || 'Turn in early',
+      label: G.V.loc === 'camp' ? SCREEN_TEXT.early.name : SCREEN_TEXT.early.walk,
       onclick: 'actTurnInEarly()',
       loc: 'all',
       visible: !(h.get('earlyBtn') || {}).hidden,
       enabled: !G.V.over,
-      detail: ht('early-sub'),
+      detail: SCREEN_TEXT.early.words,
     });
+    for (const t of things()) if (t.use)
+      m.set(t.id === 'water' ? 'drink' : `eat${{ berries: 'Berries', meal: 'Cooked', smoked: 'Smoked', ration: 'Ration' }[t.id as string]}`, {
+        id: t.id, label: t.id === 'water' ? 'Drink' : `Eat ${{ berries: 'berries', meal: 'the hot meal', smoked: 'smoked food', ration: 'a ration' }[t.id as string]}`,
+        onclick: t.use.on, loc: 'all', visible: !t.low, enabled: !G.V.over, detail: `${t.n} left`,
+      });
     m.set('pack', {
       id: 'pack',
       label: 'Open your pack',
@@ -219,6 +185,11 @@ export function runEntry(e, how?: Doing, after?: () => void) {
     packCard();
     return;
   }
+  if (ON_THE_SPOT[e.onclick]) {
+    closeModal();
+    doHere(e.onclick);
+    return;
+  }
   const path = PATHS[e.id],
     plan = path && T.upgradePath(path);
   if (plan && T.jobPlan) {
@@ -274,9 +245,13 @@ export function spotCard(a) {
   cardEl.dataset.v = '';
   cardEl.innerHTML = `<p class="k">${SCENES[G.S.site].name} · ${clockStr()}</p><h2>${a.name()}</h2>`;
   es.forEach((e) => cardEl.appendChild(entryBtn(e)));
-  cardEl.appendChild(btn('Back', closeModal, 'go'));
+  cardEl.appendChild(backBtn('Back', closeModal));
   openModal();
 }
+const needs = (n: Record<string, number>): string => {
+  const t = Object.entries(n).map(([m, k]) => `${k} ${m}`).join(', ');
+  return t ? t + ' · ' : '';
+};
 // Sir's builds (rc.4, rc.8): each step is a few small jobs, one click each, paid as you go.
 export function buildCard(path, e) {
   const U = T.UPGRADE_TEXT,
@@ -290,11 +265,7 @@ export function buildCard(path, e) {
    <ol class="story">${p.steps
      .map(
        (s) =>
-         `<li style="opacity:${s.state === 'built' ? 0.45 : s.state === 'next' ? 1 : 0.75}">${s.state === 'built' ? 'Done: ' : ''}${s.state === 'next' ? '<b>' : ''}${steps[s.step - 1] || ''}${s.state === 'next' ? '</b>' : ''} <span class="muted">· ${
-           Object.entries(s.needs)
-             .map(([m, n]) => `${n} ${m}`)
-             .join(', ') || 'no materials'
-         } · ${s.energy} energy · ${durStr(s.hours)}</span></li>`,
+         `<li class="${s.state === 'built' ? 'done' : s.state === 'next' ? 'now' : ''}">${s.state === 'built' ? 'Done: ' : ''}${steps[s.step - 1] || ''}${s.state === 'built' ? '' : ` <span class="muted">${needs(s.needs)}${s.energy} energy · ${durStr(s.hours)}</span>`}</li>`,
      )
      .join('')}</ol>
    ${nx ? '' : `<p>${U.done}</p>`}
@@ -310,7 +281,7 @@ export function buildCard(path, e) {
     if (b.disabled && e.detail) b.innerHTML += `<small>${noEmo(e.detail)}</small>`;
     cardEl.appendChild(b);
   }
-  cardEl.appendChild(btn('Back', closeModal, 'go'));
+  cardEl.appendChild(backBtn('Back', closeModal));
   openModal();
 }
 export function jobCard(key, name, e) {
@@ -328,12 +299,8 @@ export function jobCard(key, name, e) {
   cardEl.innerHTML = `<p class="k">${name} · ${clockStr()}</p><ol class="story">${spec.jobs
     .map(
       (j, i) =>
-        `<li style="opacity:${i < done ? 0.45 : 1}">${i < done ? 'Done: ' : ''}${j}${
-          i === done && job
-            ? ` <span class="muted">· ${Object.entries(job.needs)
-                .map(([m, n]) => `${n} ${m}`)
-                .join(', ')}${Object.keys(job.needs).length ? ' · ' : ''}${job.energy} energy · ${durStr(job.hours)}</span>`
-            : ''
+        `<li class="${i < done ? 'done' : i === done ? 'now' : ''}">${i < done ? 'Done: ' : ''}${j}${
+          i === done && job ? ` <span class="muted">${needs(job.needs)}${job.energy} energy · ${durStr(job.hours)}</span>` : ''
         }</li>`,
     )
     .join('')}</ol>`;
@@ -357,7 +324,7 @@ export function jobCard(key, name, e) {
   );
   go.disabled = !plan.open;
   cardEl.appendChild(go);
-  cardEl.appendChild(btn('Stop for now', closeModal, 'go'));
+  cardEl.appendChild(backBtn('Stop for now', closeModal));
   openModal();
 }
 /** Eating and drinking: he does it where he stands. */
@@ -365,67 +332,29 @@ export function doHere(on) {
   const w = ON_THE_SPOT[on];
   perform(w ? { at: [him.x, him.y], face: him.face, pose: w.pose, secs: w.secs, sound: 'none' } : null, () => SES.click(on));
 }
+/** The pack: what lies at camp, what you brought and how worn it is, what you wear. */
 export function packCard() {
-  const h = G.VW.hud,
-    ht = (id) => (h.get(id) ? noEmo(carryWords(String(h.get(id).html || (h.get(id).text ?? '')).replace(/<[^>]+>/g, ''))) : '');
   cardEl.classList.remove('wide');
   cardEl.dataset.v = '';
-  cardEl.innerHTML = `<p class="k">Your pack · ${clockStr()}</p><h2>What you have</h2>
-   <div class="stats"><span>Logs<b>${ht('inv-wood')}</b></span><span>Firewood<b>${ht('inv-firewood')}</b></span><span>Moss<b>${ht('inv-moss')}</b></span><span>Tinder<b>${ht('inv-tinder')}</b></span>
-   <span>Rocks<b>${ht('inv-rocks')}</b></span><span>Clay<b>${ht('inv-clay')}</b></span><span>Meat<b>${ht('inv-meat')}</b></span><span>Arrows<b>${ht('inv-arrows')}</b></span></div>
-   <p class="muted">Kit: ${T.KIT_POOL.filter((k) => hasKit(k.id))
-     .map((k) => {
-       const w = (G.V.gear || {})[k.id],
-         I = T.INVENTORY_TEXT;
-       return k.label + (w !== undefined && I ? ` (${I.condition(w)})` : '');
-     })
-     .join(', ')}</p>`;
-  const eat = [
-    ['eatBerriesBtn', 'eatBerries()', 'Eat berries'],
-    ['eatCookedBtn', 'eatCooked()', 'Eat a cooked meal'],
-    ['eatSmokedBtn', 'eatSmoked()', 'Eat smoked meat'],
-    ['drinkBtn', 'actDrink()', 'Drink clean water'],
-  ];
-  eat.forEach(([id, on, t]) => {
-    const x = h.get(id);
-    if (!x || x.hidden) return;
-    const b = btn(
-      `<b>${t}</b><small>${ht(id)}</small>`,
-      () => {
-        closeModal();
-        doHere(on);
-      },
-      'choice',
-    );
-    b.disabled = x.disabled || G.V.over;
-    cardEl.appendChild(b);
-  });
-  const r = T.rationsLeft ? T.rationsLeft() : 0;
-  if (r > 0)
-    cardEl.appendChild(
-      btn(
-        `<b>Eat a ration</b><small>${r} left · +20 food</small>`,
-        () => {
-          closeModal();
-          doHere('eatRation()');
-        },
-        'choice',
-      ),
-    );
-  if (T.wearing)
-    (['jacket', 'shell'] as const).forEach((g) => {
-      const on = T.wearing(g);
-      cardEl.appendChild(
-        btn(
-          `<b>${on ? 'Take off' : 'Put on'} the ${g === 'jacket' ? 'thick jacket' : 'rain shell'}</b><small>${on ? 'You have it on.' : 'In the pack.'} A minute.</small>`,
-          () => {
-            closeModal();
-            SES.click(`wear('${g}')`);
-          },
-          'choice',
-        ),
-      );
+  const X = PACK_TEXT, ts = things().filter((t) => t.id !== 'fire' && t.id !== 'carry' && !t.low),
+    kit = T.KIT_POOL.filter((k) => hasKit(k.id)).map((k) => {
+      const w = (G.V.gear || {})[k.id];
+      return `<span>${kitIcon(k.id)}${kitName(k)}${w !== undefined && w < 70 ? `<i>${T.INVENTORY_TEXT.condition(w)}</i>` : ''}</span>`;
     });
-  cardEl.appendChild(btn('Close the pack', closeModal, 'go'));
+  cardEl.innerHTML = `<h2>${X.title}</h2><div class="haves">${ts.map((t) => `<span>${icon(t.icon)}${t.name}<b>${t.n}</b></span>`).join('')}</div>
+   <h3>${X.brought}</h3><div class="haves">${kit.join('')}</div>`;
+  for (const t of ts) if (t.use)
+    cardEl.appendChild(btn(`<b>${t.use.text === 'Drink' ? X.drink : X.eat(t.name)}</b><small>${t.words}</small>`, () => {
+      closeModal();
+      doHere(t.use!.on);
+    }, 'choice'));
+  for (const g of ['jacket', 'shell'] as const) {
+    const on = T.wearing(g), w = X.wear[g];
+    cardEl.appendChild(btn(`<b>${on ? w.off : w.on}</b><small>${on ? w.worn : w.packed}</small>`, () => {
+      closeModal();
+      SES.click(`wear('${g}')`);
+    }, 'choice'));
+  }
+  cardEl.appendChild(backBtn(X.close, closeModal));
   openModal();
 }

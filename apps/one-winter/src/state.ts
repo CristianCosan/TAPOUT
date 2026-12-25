@@ -1,6 +1,6 @@
 import type { Loose } from './loose.ts';
 // What the page is showing right now. One object, so every module sees the same thing.
-import { loadMeta } from './prefs.ts';
+import { loadMeta, loadPrefs, type Prefs } from './prefs.ts';
 
 export const R = Math.random;
 export function shuffle<T>(a: T[]): T[] {
@@ -23,7 +23,7 @@ interface Shown {
   VW: Loose;
   /** Things that belong to the picture of this run and not to its rules: the map, the felled trees. */
   OWX: Loose;
-  PREFS: Loose;
+  PREFS: Prefs;
   current: Loose;
   hover: string | null;
   hoverTree: number | null;
@@ -33,7 +33,6 @@ interface Shown {
   SCN: Loose;
   /** The sound engine, once a click has allowed it. */
   A: Loose;
-  soundOn: boolean;
   lastPuff: number;
   PENDFLY: boolean;
   V12M: boolean;
@@ -50,7 +49,7 @@ export const G: Shown = {
   V: null,
   VW: null,
   OWX: null,
-  PREFS: {},
+  PREFS: loadPrefs(),
   current: null,
   hover: null,
   hoverTree: null,
@@ -59,7 +58,6 @@ export const G: Shown = {
   CINE: null,
   SCN: null,
   A: null,
-  soundOn: true,
   lastPuff: 0,
   PENDFLY: false,
   V12M: false,

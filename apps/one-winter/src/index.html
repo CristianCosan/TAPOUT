@@ -9,37 +9,26 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="game.css">
 </head>
-<body class="app">
-<div class="wrap">
-
-  <div class="game" id="game">
-    <div class="stage" id="stage">
-      <canvas id="live" aria-label="Where you are now"></canvas>
-      <canvas id="fly" width="1600" height="900" hidden></canvas>
-      <div id="cine" hidden><p class="k" id="cineK"></p><p id="cineT"></p><button type="button" id="cineSkip">Skip</button></div>
-      <div class="pan gear" id="gear"></div>
-      <div class="pan clock"><div class="d" id="cDay">DAY 1 · MORNING</div><div class="w" id="cWx"></div><div class="f" id="cFc"></div><div class="slots" id="cSlots"></div></div>
-      <nav class="pan map" id="map" aria-label="Places"></nav>
-      <div class="pan rivals" id="rivals"></div>
-      <button class="pan mute" id="mute" type="button">Sound off</button>
-      <button class="pan mute optb" id="optBtn" type="button" title="Settings (O)">Settings</button>
-      <div class="pan hud" id="hud"></div>
-      <div class="pan tip" id="tip" hidden></div>
-      <aside class="pan hint" id="hint" hidden><p class="k">Tip</p><p id="hintT"></p><div><button type="button" id="hintOk">Got it</button><button type="button" id="hintOff">No more tips</button></div></aside>
-    </div>
-    <div class="pan log" id="log"></div>
-    <div class="pan acts" id="acts"></div>
-    <div class="modal" id="modal" hidden><div class="card" id="card"></div></div>
-    <div class="modal opts" id="optsM" hidden><div class="card" id="optsC" role="dialog" aria-label="Settings"></div></div>
+<body>
+<div class="game" id="game">
+  <div class="stage" id="stage">
+    <canvas id="live" aria-label="Where you are now"></canvas>
+    <canvas id="fly" hidden></canvas>
+    <div class="cine" id="cine" hidden><p class="k" id="cineK"></p><p id="cineT"></p><button type="button" id="cineSkip">Skip</button></div>
+    <div class="tag" id="tip" hidden></div>
   </div>
-
-  <div class="controls">
-    <button class="btn" id="snd" type="button">Sound off</button>
-    <label for="vm">Music<input id="vm" type="range" min="0" max="100" value="70"></label>
-    <label for="va">Camp sounds<input id="va" type="range" min="0" max="100" value="45"></label>
-    <span class="muted">Sound starts when you start a run. Your run is saved in this browser after every click.</span>
-  </div>
-
+  <header class="clock" id="clock"><div class="d" id="cDay"></div><div class="w" id="cWx"></div><div class="sun" id="cSun" aria-hidden="true"></div></header>
+  <div class="corner" id="corner"><span class="rivals" id="rivals"></span><button class="round" id="phone" type="button"></button><button class="round" id="optBtn" type="button"></button></div>
+  <nav class="map" id="map" aria-label="Places"></nav>
+  <section class="bars" id="hud" aria-label="How you are"></section>
+  <section class="conds" id="conds" aria-label="Conditions"></section>
+  <section class="owned" id="owned" aria-label="What you have"></section>
+  <section class="acts" id="acts" aria-label="What you can do"></section>
+  <div class="say" id="log" aria-live="polite"></div>
+  <aside class="hint" id="hint" hidden><p><b id="hintK"></b><span id="hintT"></span></p><div><button type="button" id="hintOk"></button><button type="button" id="hintOff"></button></div></aside>
+  <div class="pop" id="pop" role="dialog" hidden></div>
+  <div class="modal" id="modal" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+  <div class="modal opts" id="optsM" hidden><div class="card" id="optsC" role="dialog" aria-label="Settings"></div></div>
 </div>
 <script src="game.js"></script>
 </body>

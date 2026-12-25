@@ -57,4 +57,17 @@ lights, rain, fog, storm and three depths of snow. The old drawing code is delet
 places in five seasons at four hours, looked at one by one (`docs/pictures/stage-4/`, made by `scripts/sheets.cjs`);
 real clicks in the page, no errors; one frame takes 3 to 4 milliseconds, a change of season 23.
 
-Next: stage 5, one screen in three shapes.
+## Stage 5 · One screen in three shapes · done 25 December 2026
+
+Done: the whole screen is new (`index.html`, `style.css`, `layout.ts`, `hud.ts`, `list.ts`, `pop.ts`, `things.ts`,
+`icons.ts`). Wide, the picture fills the window. Tall, it takes the top half and everything else stands under it. On a
+phone, one column. Seven bars as lines, the number only when it is low or pointed at. Conditions and things you own as
+drawn pictures that say what they are when you point or tap. What you can't do now is folded away with the reason next
+to it. A cost that changed says why once, above the list. Cards show the scene behind them, still moving. One menu holds
+sound, voices, subtitles, bigger text, less motion, less flashing, tips, full screen, the keys and the credits. All
+words are in `packages/content/src/screen.ts`. The test-mode buttons and the build number are gone from the game.
+Found on the way and fixed: the phone glowed from day 1, because a "no" was read as a "yes" (`panel.ts`). Checked by
+`npm run shapes`: ten moments in five sizes, nothing overlaps, sticks out, is cut off or is too small, and nothing
+covers him or the fire. Keys, mouse and touch tried in three shapes.
+
+Next: stage 6, the lost things back, and the animals.

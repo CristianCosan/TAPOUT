@@ -41,7 +41,7 @@ function sinkElement(id: string): any {
       add: (...names: string[]) => names.forEach((n) => classes.add(n)),
       remove: (...names: string[]) => names.forEach((n) => classes.delete(n)),
       toggle: (name: string, force?: boolean) => {
-        const on = force ?? !classes.has(name);
+        const on = force === undefined ? !classes.has(name) : !!force;
         if (on) classes.add(name);
         else classes.delete(name);
         return on;

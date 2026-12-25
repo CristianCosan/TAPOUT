@@ -201,4 +201,5 @@ export function setRivalNews(on: boolean): void {
 }
 export { setBook, type Book, type Line, type When } from './v12/book.ts';
 export { readScene, type Scene, type SceneChoice, type SceneLine } from './v12/scene.ts';
+export { liveModifiers } from './v12/modifiers.ts';
 export { iceOnLake, isFact, factNames, rivalsShown, seasonNow, vehicle, type Fact, type Season } from './v12/facts.ts';

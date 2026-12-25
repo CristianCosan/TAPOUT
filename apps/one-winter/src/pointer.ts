@@ -1,6 +1,7 @@
 import { ACTIONS, avail, doAction, spotOf, travel, treeClick } from './actions.ts';
-import { acts, modalEl, tip } from './dom.ts';
-import { SCENES } from './map.ts';
+import { SCREEN_TEXT } from '@tapout/content';
+import { modalEl, tip } from './dom.ts';
+import { light } from './list.ts';
 import { exitAt, treeAt, treeOf } from './places.ts';
 import { busy, hurry, live, stage, walkTo } from './scene.ts';
 import { G } from './state.ts';
@@ -28,7 +29,8 @@ export function hitTest(x, y) {
   });
   return best && best.id;
 }
-live.addEventListener('mousemove', (e) => {
+live.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
   if (!modalEl.hidden || !G.S) {
     tip.hidden = true;
     return;
@@ -37,9 +39,7 @@ live.addEventListener('mousemove', (e) => {
     id = hitTest(x, y);
   G.hover = id;
   G.hoverTree = id ? null : treeAt(x, y);
-  [...acts.querySelectorAll<HTMLElement>('.act')].forEach((b) =>
-    b.classList.toggle('hl', b.dataset.id === id || (G.hoverTree != null && b.dataset.id === 'fell')),
-  );
+  light(id ?? (G.hoverTree != null ? 'tree' : null), id ? ACTIONS[id].ids : ['a-wood']);
   live.style.cursor = id ? (ACTIONS[id].open || avail(id) === true ? 'pointer' : 'not-allowed') : G.hoverTree != null ? 'pointer' : 'default';
   if (id) {
     const s = spotOf(id);
@@ -55,13 +55,14 @@ live.addEventListener('mousemove', (e) => {
     const ex = exitAt(x, y);
     if (ex) {
       tip.hidden = false;
-      tip.textContent = 'To the ' + SCENES[ex].name.toLowerCase();
+      tip.textContent = `To the ${SCREEN_TEXT.places[ex].toLowerCase()}`;
       tipAt(x, y);
       live.style.cursor = 'pointer';
     } else tip.hidden = true;
   }
 });
-live.addEventListener('mouseleave', () => {
+live.addEventListener('pointerleave', () => {
+  light(null);
   G.hover = null;
   G.hoverTree = null;
   tip.hidden = true;

@@ -28,7 +28,8 @@
     "table": "tsx packages/harness/src/tools/table.cli.ts",
     "voice:lines": "tsx packages/harness/src/tools/voice-lines.cli.ts",
     "icon": "node scripts/icon/make-icon.mjs",
-    "cover": "node scripts/icon/make-cover.mjs"
+    "cover": "node scripts/icon/make-cover.mjs",
+    "shapes": "node scripts/shapes.cjs apps/one-winter/dist/page apps/one-winter/dist/shapes"
   },
   "engines": {
     "node": ">=22"

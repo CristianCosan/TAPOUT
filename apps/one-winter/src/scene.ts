@@ -4,6 +4,7 @@ import { tickCine } from './cine.ts';
 import { doingOf, type Doing } from './doing.ts';
 import { $, modalEl } from './dom.ts';
 import { drawFly } from './fly.ts';
+import { covered } from './layout.ts';
 import { drawPops } from './floats.ts';
 import { treeOf } from './places.ts';
 import { lookNow } from './seen.ts';
@@ -31,6 +32,11 @@ export const him = {
 export const calm = (): boolean => !!G.PREFS.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HOME: Record<string, readonly [number, number, 1 | -1]> = { camp: [776, 792, 1], shore: [560, 804, 1], woods: [470, 800, 1] };
 let look: Look | null = null;
+/** The middle of the part of the picture that nothing stands in front of. */
+const middle = (): number => {
+  const c = covered();
+  return (c.left + innerWidth - c.right) / 2 / innerWidth;
+};
 
 /** After every change in the run: what there is to see now. */
 export function seeAgain(): void {
@@ -48,7 +54,7 @@ export function seeAgain(): void {
     him.face = him.tx >= him.x ? 1 : -1;
     him.job = null;
     if (calm() || !from) him.x = him.tx;
-    stage.follow(him.x, 0, true);
+    stage.follow(him.x, 0, true, middle());
     stage.settle();
   }
 }
@@ -208,13 +214,42 @@ export function frame(ms: number): void {
   tickCine();
   if (!look || !G.S) return;
   moveHim(look, t, dt);
-  stage.follow(him.x, dt);
+  stage.follow(him.x, dt, false, middle());
   const L = look, actors: Actor[] = cast.flatMap((f) => f(L, t));
   if (!him.gone) actors.push({ x: him.x, y: him.y, r: 200, h: 262, draw: (g, _t, glow) => drawHim(g, L, still ? 1.2 : t, glow) });
   stage.frame(ms, actors, (g) => {
     if (modalEl.hidden && !G.CINE && !him.job) hints(g, t);
     drawPops(g);
   });
+  cardPicture(ms);
+}
+
+/** The small picture on top of a card: the scene behind it, cut close round him, still moving. */
+const PIC = { c: null as HTMLCanvasElement | null, at: 0 };
+export function pictureFor(card: HTMLElement): void {
+  const c = document.createElement('canvas');
+  c.className = 'cpic';
+  c.setAttribute('aria-hidden', 'true');
+  card.prepend(c);
+  Object.assign(PIC, { c, at: 0 });
+}
+function cardPicture(ms: number): void {
+  const c = PIC.c;
+  if (!c || ms - PIC.at < 66) return;
+  if (!c.isConnected) {
+    PIC.c = null;
+    return;
+  }
+  const w = c.clientWidth, h = c.clientHeight, { s, x, y } = stage.view;
+  if (w < 2) return;
+  PIC.at = ms;
+  const d = Math.min(2, devicePixelRatio || 1);
+  if (c.width !== Math.round(w * d)) {
+    c.width = Math.round(w * d);
+    c.height = Math.round(h * d);
+  }
+  const ww = 660, wh = (ww * h) / w, wx = clamp(him.x - ww / 2, x, x + stage.view.w - ww), wy = clamp(842 - wh, y, y + stage.view.h - wh);
+  c.getContext('2d')!.drawImage(live, (wx - x) * s, (wy - y) * s, ww * s, wh * s, 0, 0, c.width, c.height);
 }
 
 /** Everything you can do here breathes softly, so you can find it without a list. */
@@ -252,7 +287,7 @@ export function fit(): void {
   const before = stage.view.s;
   stage.resize(w, h, dpr * most);
   if (stage.view.s !== before) {
-    stage.follow(him.x, 0, true);
+    stage.follow(him.x, 0, true, middle());
     stage.settle();
   }
 }

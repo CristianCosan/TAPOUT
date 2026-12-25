@@ -5,6 +5,7 @@ import { LV_SEASONS } from './levels.ts';
 import { prefetch } from './map.ts';
 import { saveMeta } from './prefs.ts';
 import { SES, T, vDusk } from './run.ts';
+import { pictureFor } from './scene.ts';
 import { music, sfx } from './sound.ts';
 import { intro, newRun } from './start.ts';
 import { G } from './state.ts';
@@ -63,9 +64,9 @@ export function showScene2(s) {
       if (G.SCN !== me) return;
       p.classList.remove('wait');
       const read = 900 + l.text.length * 32;
-      if (l.clip && G.A.on !== false) {
+      if (l.clip && G.PREFS.sound) {
         VOX.src = clipUrl(l.clip);
-        VOX.volume = 0.9;
+        VOX.volume = G.PREFS.voice / 100;
         VOX.onended = () => {
           if (G.SCN === me && !me.end) {
             clearTimeout(me.t);
@@ -78,6 +79,7 @@ export function showScene2(s) {
     };
     me.t = setTimeout(say, (l.hold || 0) * 1000);
   };
+  pictureFor(cardEl);
   cardEl.onclick = (e) => {
     if (!me.end && G.SCN === me && !(e.target as HTMLElement).closest('button')) done();
   };
@@ -97,6 +99,7 @@ export function showV12() {
     cardEl.classList.remove('wide');
     cardEl.innerHTML = `<div class="v12">${html}</div>`;
     cardEl.dataset.v = html;
+    pictureFor(cardEl);
   }
   for (const [id, el] of G.VW.elements) {
     if (id.startsWith('end')) continue;

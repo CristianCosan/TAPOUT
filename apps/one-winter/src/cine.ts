@@ -60,7 +60,7 @@ export function startCine(done?: () => void) {
   G.CINE = { i: -1, done, b: 0 };
   refresh();
   cineEl.hidden = false;
-  $('game').classList.add('cine');
+  $('game').classList.add('cine-on');
   $('cineSkip').hidden = false;
   $('cineSkip').textContent = G.META.introSeen ? 'Skip' : 'Skip intro';
   nextCine();
@@ -102,7 +102,7 @@ export function endCine() {
   G.META.introSeen = true;
   saveMeta(G.META);
   cineEl.hidden = true;
-  $('game').classList.remove('cine');
+  $('game').classList.remove('cine-on');
   P.site = 'camp';
   P.x = P.tx = 760;
   P.y = P.ty = SPOT.camp.ground + 48;
@@ -146,7 +146,7 @@ export function bedCine() {
   G.CINE = { i: -1, b: 0, steps, locked: true, done: () => SES.click('hideModal(); forcedSleep()') };
   music.mood('night');
   cineEl.hidden = false;
-  $('game').classList.add('cine');
+  $('game').classList.add('cine-on');
   $('cineSkip').hidden = true;
   nextCine();
 }

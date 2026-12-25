@@ -1,12 +1,9 @@
 import type { Loose } from './loose.ts';
 import { clamp } from './art.ts';
-import { $ } from './dom.ts';
+import { savePrefs } from './prefs.ts';
 import { iced, wxNow } from './run.ts';
 import { G, R } from './state.ts';
 
-export const vm = $('vm');
-export const va = $('va');
-export const sndBtn = $('snd');
 export const music = {
   mood(m) {
     if (!G.A || !G.A.wind) return;
@@ -16,7 +13,7 @@ export const music = {
   },
 };
 export function startSound() {
-  if (G.A || !G.soundOn) return;
+  if (G.A || !G.PREFS.sound) return;
   try {
     G.A = build();
     G.A.running = true;
@@ -29,31 +26,29 @@ export function startSound() {
     G.A = null;
   }
 }
-sndBtn.onclick = () => {
-  G.soundOn = !G.soundOn;
-  sndBtn.textContent = G.soundOn ? 'Sound off' : 'Sound on';
+/** Sound on or off, for everything at once. */
+export function setSound(on: boolean): void {
+  G.PREFS.sound = on;
+  savePrefs(G.PREFS);
   if (!G.A) {
-    if (G.soundOn) startSound();
+    if (on) startSound();
     return;
   }
-  if (G.soundOn) {
-    G.A.ac.resume();
-    G.A.running = true;
+  G.A.running = on;
+  if (on) {
+    void G.A.ac.resume();
     chordLoop();
     melodyLoop();
     ambTimers();
-  } else {
-    G.A.running = false;
-    G.A.ac.suspend();
-  }
-};
-export const muteBtn = $('mute');
-export const _snd = sndBtn.onclick;
-sndBtn.onclick = () => {
-  _snd();
-  muteBtn.textContent = G.soundOn ? 'Sound off' : 'Sound on';
-};
-muteBtn.onclick = () => sndBtn.onclick();
+  } else void G.A.ac.suspend();
+}
+export function setVolumes(): void {
+  savePrefs(G.PREFS);
+  if (!G.A) return;
+  const t = G.A.ac.currentTime;
+  G.A.music.gain.setTargetAtTime(G.PREFS.music / 100, t, 0.1);
+  G.A.amb.gain.setTargetAtTime(G.PREFS.amb / 100, t, 0.1);
+}
 export function build() {
   const ac = new (window.AudioContext || (window as Loose).webkitAudioContext)();
   const comp = ac.createDynamicsCompressor();
@@ -64,10 +59,10 @@ export function build() {
   master.gain.value = 0.9;
   master.connect(comp);
   const music = ac.createGain();
-  music.gain.value = vm.value / 100;
+  music.gain.value = G.PREFS.music / 100;
   music.connect(master);
   const amb = ac.createGain();
-  amb.gain.value = va.value / 100;
+  amb.gain.value = G.PREFS.amb / 100;
   amb.connect(master);
   const rev = ac.createConvolver();
   const len = (ac.sampleRate * 4.8) | 0,

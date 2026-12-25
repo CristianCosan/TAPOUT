@@ -72,7 +72,7 @@ export const HOME_THREAD: Required<HomeThread> = {
   letters: {
     toPartner: '✉️ Write to Mara',
     toParents: '✉️ Write to Mum and Dad',
-    detail: 'A letter you will not send. It helps to write it anyway.',
+    detail: 'one you will not send',
     /** Writing to your parents eases thoughts of home by this much (once per run). */
     parentsRelief: 25,
     once: 'written',

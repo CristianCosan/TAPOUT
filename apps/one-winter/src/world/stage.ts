@@ -68,7 +68,7 @@ export class Stage {
     this.ph = this.canvas.height = ph;
     const s = Math.max(pw / W, ph / H);
     Object.assign(this.view, { s, w: pw / s, h: ph / s });
-    this.view.y = (H - this.view.h) * 0.8;
+    this.view.y = H - this.view.h;
     this.now = this.old = null;
     this.job = null;
     this.grain = this.edge = null;
@@ -83,9 +83,9 @@ export class Stage {
     this.want = L;
   }
 
-  /** Follows him, gently, when the picture is narrower than the place. */
-  follow(x: number, dt: number, snap = false): void {
-    const max = W - this.view.w, to = clamp(x - this.view.w / 2, 0, max);
+  /** Follows him, gently, when the picture is narrower than the place. mid: where the middle of what you can see is, 0..1. */
+  follow(x: number, dt: number, snap = false, mid = 0.5): void {
+    const max = W - this.view.w, to = clamp(x - this.view.w * mid, 0, max);
     this.view.x = snap || this.calm ? to : lerp(this.view.x, to, 1 - Math.exp(-dt * 2.6));
   }
 
@@ -313,17 +313,25 @@ export function keyOf(L: Look): string {
   return JSON.stringify([rest, Math.round(wind * 4), Math.round(hour * 4), c]);
 }
 
-/** A soft white ring round a thing you can use. */
+/** A thing you can use: a small light breathing above it. Pointed at, a ring round it. */
 export function hint(g: Pen, x: number, y: number, r: number, t: number, strong: boolean): void {
   g.save();
   if (strong) {
     g.setLineDash([9, 8]);
     g.lineDashOffset = -t * 20;
+    g.strokeStyle = css(SNOW, 0.95);
+    g.lineWidth = 2.6;
+    dot(g, x, y, r);
+    g.stroke();
+  } else {
+    const k = 0.5 + 0.5 * Math.sin(t * 2.1 + x * 0.01), hy = y - r * 0.92 - 14 - k * 3;
+    g.fillStyle = css(SNOW, 0.14 + 0.1 * k);
+    dot(g, x, hy, 11);
+    g.fill();
+    g.fillStyle = css(SNOW, 0.72 + 0.2 * k);
+    dot(g, x, hy, 4.2);
+    g.fill();
   }
-  g.strokeStyle = css(SNOW, strong ? 0.95 : 0.14 + 0.16 * (0.5 + 0.5 * Math.sin(t * 2.2)));
-  g.lineWidth = strong ? 2.6 : 2;
-  dot(g, x, y, r * (strong ? 1 : 0.94));
-  g.stroke();
   g.restore();
 }
 export const SHADOW = INK;

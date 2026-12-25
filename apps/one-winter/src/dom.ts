@@ -1,12 +1,13 @@
 import type { Loose } from './loose.ts';
-import { noEmo } from './words.ts';
 
+/** The button that closes a card without doing anything. */
+export const backBtn = (text: string, fn: () => void): HTMLButtonElement => btn(text, fn, 'go back');
 export function btn(html: string, fn: () => void, cls = '') {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = cls || 'choice';
   b.innerHTML = html.startsWith('<') ? html : `<b>${html}</b>`;
-  if (cls === 'go') b.innerHTML = html;
+  if (cls.startsWith('go')) b.innerHTML = html;
   b.onclick = fn;
   return b;
 }
@@ -33,7 +34,10 @@ export function keyBtns() {
 export function closeModal() {
   modalEl.hidden = true;
   cardEl.classList.remove('wide');
+  cardEl.scrollTop = 0;
 }
-export function log(t) {
-  logEl.innerHTML = `<p>${noEmo(t)}</p>`;
+/** Puts a line under the picture. hud.ts says how. */
+export const teller = { say: (_t: string): void => {} };
+export function log(t: string): void {
+  teller.say(t);
 }
