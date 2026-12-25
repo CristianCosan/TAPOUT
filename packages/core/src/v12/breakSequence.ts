@@ -2,11 +2,14 @@
 // moved verbatim apart from: exports, imports, Math.random -> rand(), and presentation
 // calls routed through ./ui.ts. Parity with the original is enforced by tests.
 
+import { endGame } from './endings.ts';
 import { pushModifier, removeModifier } from './modifiers.ts';
 import { resolveDelta } from './resolve.ts';
 import { log } from './setup.ts';
 import { say } from './rules.ts';
 import { S } from './state.ts';
+import { RULES } from './rules.ts';
+import { gauge, showOutcome } from './outcome.ts';
 import { applyTagDeltas } from './tags.ts';
 import { render, showModal, typewriterInto } from './ui.ts';
 // ============================== v12 §6: the break sequence (severe injury) ==============================
@@ -19,11 +22,13 @@ export function showAnkleBreakCard(){
     <button class="mbtn ghost" onclick="hideModal(); resolveAnkleBreak('${stat}', false)">Admit it. This might be it.</button>`);
 }
 export function resolveAnkleBreak(stat?, choseRight?){
+  const before = gauge();
   if (choseRight){
     S.ankleSalvage = {stat, deadlineDay: S.day + 2};
     applyTagDeltas({hard:1,proud:1});
     pushModifier('salvageClock', '⏳ Salvage Clock', `${stat} needs to reach 35-40+ within 2 days, or the run ends.`, 'neg');
     log(`⏳ ${say('He powers', 'You power')} through - and starts the clock. ${stat} has to come back up, and soon, or this doesn't end well.`, 'event');
+    if (RULES.outcomeCards) showOutcome('ankleClock', 'Two days', `You cut a stick to lean on and make yourself a promise with a number in it. Two days. ${stat === 'warmth' ? 'Get warm' : stat === 'thirst' ? 'Get water down you' : 'Get food down you'}, properly, or it is over.`, before);
   } else {
     S.deathSource = 'collapse';
     S._ankleInevitable = true;
@@ -32,6 +37,7 @@ export function resolveAnkleBreak(stat?, choseRight?){
   render();
 }
 export function showInevitabilityCard(step?){
+  if (step !== 0 && RULES.trueEndings){ endGame('tap'); return; }
   if (step === 0){
     showModal(`<h3>The reasoning</h3><div class="wsub tw" id="twInev0" onclick="skipTypewriter('twInev0')"></div>
       <button class="mbtn" onclick="hideModal(); showInevitabilityCard(1)">Continue</button>`);

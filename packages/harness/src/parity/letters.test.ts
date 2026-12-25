@@ -90,25 +90,28 @@ describe('the call home', () => {
   it('comes before the final screen in TAP / OUT, not in v12', () => {
     start(V12_RULES).call('showLossStep5', 'tap');
     expect(modal).toContain("showFinalStatsScreen('tap')");
-    start().call('showLossStep5', 'tap');
-    expect(modal).toContain("showCallHome('tap')");
+    const run = start();
+    run.call('endGame', 'tap');
+    run.call('farewell', 'home');
+    expect(modal).toContain('call-home');
+    expect(modal).toContain("showFinalStatsScreen('tap')");
   });
 
   it('Mara answers after a tap-out; your parents too once you wrote or worried', () => {
     const run = start();
     run.call('showCallHome', 'tap');
     expect(modal).toContain(HOME_THREAD.callHome.title);
-    expect(typed.at(-1)).toContain('Mara');
-    expect(typed.at(-1)).not.toContain('landline');
+    expect(modal).toContain('Mara');
+    expect(modal).not.toContain('landline');
     run.call('actWriteLetter', 'parents');
     run.call('showCallHome', 'med');
-    expect(typed.at(-1)).toContain('landline');
+    expect(modal).toContain('landline');
   });
 
   it('after a win you ring your parents; a violent death has no call', () => {
     const run = start();
     run.call('showCallHome', 'win');
-    expect(typed.at(-1)).toContain('I won');
+    expect(modal).toContain('I won');
     run.state.deathSource = 'violent';
     typed.length = 0;
     modal = null;

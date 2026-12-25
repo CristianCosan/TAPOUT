@@ -21,6 +21,9 @@ import {
   jobPlan,
   rationsLeft,
   wearing,
+  seasonNow,
+  iceOnLake,
+  rivalsShown,
 } from '@tapout/core';
 import { CAST, P1, GAME_VERSION, BUILD_TASKS, UPGRADE_TEXT, BUILD_STATIONS, WEATHER_TEXT, TEST_TEXT, INVENTORY_TEXT } from '@tapout/content';
 
@@ -54,6 +57,9 @@ function storage(): Storage | null {
   jobPlan,
   rationsLeft,
   wearing,
+  seasonNow,
+  iceOnLake,
+  rivalsShown,
   BUILD_TASKS,
   UPGRADE_TEXT,
   BUILD_STATIONS,

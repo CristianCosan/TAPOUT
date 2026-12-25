@@ -6,6 +6,7 @@ import { rand } from './runtime.ts';
 import { ambientTempC } from './cost.ts';
 import { clamp, pick } from './helpers.ts';
 import { resolveDelta } from './resolve.ts';
+import { RULES } from './rules.ts';
 import { S } from './state.ts';
 import { GAME } from './tuning.ts';
 // ============================== the interior: dawn voice + dreams ==============================
@@ -127,6 +128,7 @@ export function pickDailyMonologue(){
     if (t <= -15) return `${t}°C this morning. Cold enough that it stops being weather and starts being a fact about your whole day.`;
     if (t <= 0) return `${t}°C. You can feel it settle into your hands before you've done anything at all.`;
     if (t <= 10) return `${t}°C - the kind of cold that's still just uncomfortable, not yet dangerous. Small mercy.`;
+    if (RULES.trueLines) return S.firstFrostHit ? `${t}°C. You had forgotten there was such a thing.` : null;
     return `${t}°C. Almost forgot what that used to feel like normal.`;
   }
   if (thread === 'event'){

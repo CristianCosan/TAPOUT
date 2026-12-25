@@ -16,3 +16,5 @@ export * from './buildTasks.ts';
 export * from './inventory.ts';
 export * from './hunt.ts';
 export * from './fall.ts';
+export * from './farewell.ts';
+export * from './book.ts';

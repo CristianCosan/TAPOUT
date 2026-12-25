@@ -13,6 +13,7 @@ import { resolveDelta } from './resolve.ts';
 import { curfewCapForLoc, log, sensitivityMul } from './setup.ts';
 import { homeTapCause } from './home.ts';
 import { RULES } from './rules.ts';
+import { vehicle } from './facts.ts';
 import { S } from './state.ts';
 import { testTopUp } from './testMode.ts';
 import { clothesEffect } from './gear.ts';
@@ -34,6 +35,7 @@ export function showForcedTapoutCinematic(){
   S.forcedTapoutPending = false;
   S.forcedTapout = true;
   S.deathSource = null;
+  if (RULES.trueEndings){ endGame('tap'); return; } // the call itself is the first scene of the ending
   const who = WHO_LABEL[S.backstory.who] || 'no one in particular';
   const thought = RULES.content || RULES.partnerRule ? `You think of ${forcedTapCause()}` : `You think of ${who}`;
   const text = `You don't remember deciding. The phone is just in your hand, and your thumb is already moving. Day ${S.day}.${RULES.quietField ? ' Somebody is still out there' : ` ${S.rivals} rival${S.rivals===1?'':'s'} still out there`}, and you're not one of the ones who's going to find out how it ends. ${thought}, and the line rings, and you find you're relieved. That's the part nobody tells you - how much it feels like relief.`;
@@ -254,7 +256,7 @@ export function afterAction(act?){
     // rc.7 (medicWatch): by day as by night, the feed is watched and the medics come first.
     if (RULES.medicWatch){
       S.health = 1; S.minHealth = Math.min(S.minHealth, S.health);
-      log('🩺 You go down and cannot get up. Somebody was watching the feed: the boat is at the shore inside the hour, and the medics carry you to it. This is the end of the run.', 'bad');
+      log(`🩺 You go down and cannot get up. Somebody was watching the feed: the ${RULES.trueEndings ? vehicle() : 'boat'} is at the shore inside the hour, and the medics carry you to it. This is the end of the run.`, 'bad');
       endGame('med'); return;
     }
     if (!S.deathSource) S.deathSource = 'collapse'; endGame('dead'); return;

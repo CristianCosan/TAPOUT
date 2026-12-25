@@ -26,7 +26,7 @@ export const INTRO_KITCHEN = {
   notes: {
     letter: {
       title: 'The letter',
-      text: `${SHOW.name}. "Congratulations, Daniel. You have been selected. Ten contestants, ten lakes, no crew. You film yourself. The last one standing wins ${prize}." You have read it so many times the folds have gone soft.`,
+      text: `${SHOW.name}. "Congratulations, Daniel. You have been selected. Ten contestants, one lake, no crew. You film yourself. The last one standing wins ${prize}." You have read it so many times the folds have gone soft.`,
     },
     phone: {
       title: 'Your phone',

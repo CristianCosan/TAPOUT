@@ -122,7 +122,7 @@ describe('thoughts of home', () => {
     tick(run);
     Object.assign(run.state.home, { stage: 4, cardShown: true });
     run.call('resolveCardChoice', 'waiver', 2);
-    expect(modal).toContain('sat phone');
+    expect(modal).toContain('The phone is in your hand');
     expect(run.state.over).toBeFalsy();
   });
 

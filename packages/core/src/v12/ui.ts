@@ -5,6 +5,8 @@
 // `$` keeps v12's contract that an element lookup always succeeds: with no presenter it returns
 // a throwaway element, so v12 code that writes into the page behaves the same everywhere.
 
+import { RULES } from './rules.ts';
+import { S } from './state.ts';
 import { checkSmokingDone } from './person.ts';
 import { enforceMoraleCeiling } from './worry.ts';
 
@@ -68,10 +70,14 @@ export function render(): void {
 }
 
 export function showModal(html: string): void {
+  // trueEndings: once the run is over, nothing may cover the ending. (A fish, a slip or a card that was still being
+  // worked out when the medics came used to take its place, and the ending was never seen.)
+  if (RULES.trueEndings && S?.over && S.farewell && !html.includes('&quot;kind&quot;:&quot;scene&quot;')) return;
   presenter.showModal?.(html);
 }
 
 export function hideModal(): void {
+  if (RULES.trueEndings && S?.over && S.farewell) return; // the ending stays up until it is clicked through
   presenter.hideModal?.();
 }
 

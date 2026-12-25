@@ -110,12 +110,12 @@ export const HOME_THREAD: Required<HomeThread> = {
   callHome: {
     title: 'The call home',
     partner: {
-      tap: 'The crew hands you a phone in the boat. Mara picks up on the second ring. "Are you okay?" You say yes, and then you say it properly. She is quiet for a moment. "Come home," she says. "I have been saving you a plate."',
-      med: 'They let you call from the clinic. Mara picks up before it rings. "They told me," she says. "I don\'t care. I don\'t care at all. You\'re coming home."',
-      dead: 'When you can hold a phone again, the nurse dials it for you. Mara is crying and laughing at once. "You idiot," she says. "You absolute idiot. Stay there. I am getting in the car."',
+      tap: 'They hand you a phone in the {ride}. Mara picks up on the second ring. "Are you okay?"\nYou say yes, and then you say it properly. She is quiet for a moment.\n"Come home," she says. "I have been saving you a plate."',
+      med: 'They let you call from the clinic. Mara picks up before it rings.\n"They told me," she says. "I don\'t care. I don\'t care at all. You\'re coming home."',
+      dead: 'When you can hold a phone again, the nurse dials it for you.\nMara is crying and laughing at once. "You idiot," she says. "You absolute idiot. Stay there. I am getting in the car."',
     },
-    winParents: 'From the boat you ask to use the sat phone one last time. The landline rings in your parents\' hallway, the ring you could pick out of a hundred. Your dad answers. "It\'s me," you say. "I won." There is a long pause. "Well," comes the answer, and the voice on the line does something it has never done. "Well. Come home, then."',
-    parentsAfter: 'Then you ring the landline. Your mum picks up on the first ring, as if she has been sitting next to it for a month. Maybe she has. "Hello, love," she says. "Your father is right here."',
+    winParents: 'From the {ride} you ask for the phone, one last time. The landline rings in your parents\' hallway. You could pick that ring out of a hundred.\nYour dad answers. "It\'s me," you say. "I won."\nThere is a long pause. "Well," he says, and his voice does something it has never done. "Well. Come home, then."',
+    parentsAfter: '\nThen you ring the landline. Your mum picks up on the first ring, as if she has been sitting next to it for a month. Maybe she has. "Hello, love," she says. "Your father is right here."',
   },
 };
 

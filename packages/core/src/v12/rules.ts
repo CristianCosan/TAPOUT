@@ -112,6 +112,14 @@ export interface RuleSet {
   rotNeedsReal: boolean;
   /** Fix: a ready-made net still in the pack (never set at a spot) has nothing to check; v12 crashed on Check. */
   netSpot: boolean;
+  /** Brief A3: every choice ends on a card that says what happened. */
+  outcomeCards: boolean;
+  /** Brief A1, A2, A4, A5: the endings in the right order, told only from what this run had; one rule for boat or helicopter. */
+  trueEndings: boolean;
+  /** Brief A7: the thermometer shows the design's numbers (12 to 16 degrees at noon on day 1) and moves with the hour. */
+  thermometer: boolean;
+  /** Brief A6 and 10.3: a line is only said when it is true, and rests twelve days before it comes back. */
+  trueLines: boolean;
 }
 
 export const V12_RULES: Readonly<RuleSet> = Object.freeze({
@@ -167,6 +175,10 @@ export const V12_RULES: Readonly<RuleSet> = Object.freeze({
   siegeEnds: false,
   rotNeedsReal: false,
   netSpot: false,
+  outcomeCards: false,
+  trueEndings: false,
+  thermometer: false,
+  trueLines: false,
 });
 
 export const TAPOUT_RULES: Readonly<RuleSet> = Object.freeze(

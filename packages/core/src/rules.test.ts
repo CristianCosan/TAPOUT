@@ -192,13 +192,14 @@ describe('legacy defects', () => {
 
 describe('partner rule (§8.3)', () => {
   it('a forced tap-out names what broke you, never who is waiting', () => {
-    for (const setup of [{ warmth: 10 }, { hunger: 5 }, { predatorFixation: true }, {}]) {
+    // The words are in the book (packages/content) and read in broken-moments.test.ts; here, the reason.
+    for (const [setup, why] of [[{ warmth: 10 }, 'cold'], [{ hunger: 5 }, 'hunger'], [{ injury: { type: 'ankle', broken: true, days: 8 } }, 'ankle'], [{}, 'worn']] as const) {
       const run = start(TAPOUT_RULES);
       Object.assign(run.state, setup);
       run.call('showForcedTapoutCinematic');
-      const text = typed.at(-1)!;
-      expect(text).not.toMatch(/Mara|partner/);
-      expect(text).toContain('You think of');
+      expect(run.state.cause).toBe('tap');
+      expect(run.state.farewell).toMatchObject({ how: 'tap', why });
+      expect(modal).toContain('call-broke');
     }
   });
 
@@ -274,8 +275,8 @@ describe('rc.3 quiet field: you never learn who is left', () => {
     for (let d = 10; d < 30 && !ours.state.over; d++) night(ours, { day: d, health: 100, hunger: 100, thirst: 100, warmth: 100, morale: 100 });
     expect(ours.state.cause).toBe('win');
     expect(ours.state.winAtMedCheck).toBe(true);
-    // The arrival is the app's scene; the cards pick up at the tour of camp.
-    expect(modal).toContain('Showing Them');
+    // The arrival comes first: first light, and a motor a long way off (brief A1).
+    expect(modal).toContain('first-light');
   });
 });
 

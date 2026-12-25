@@ -10,6 +10,8 @@ import { pushModifier, removeModifier } from './modifiers.ts';
 import { resolveDelta } from './resolve.ts';
 import { log } from './setup.ts';
 import { S } from './state.ts';
+import { RULES } from './rules.ts';
+import { gauge, showOutcome } from './outcome.ts';
 import { applyTagDeltas } from './tags.ts';
 import { render, showModal } from './ui.ts';
 // ============================== v11 §7: morale zero has teeth ==============================
@@ -27,9 +29,12 @@ export function offerBreakdownChoice(ev?){
 }
 export function resolveBreakdownChoice(mode?){
   S._pendingBreakdownChoice = null;
+  const before = gauge();
   if (mode === 'coax'){ applyTagDeltas({tender:1}); S.morale = clamp(S.morale+2); log('You talk yourself through it, gently, the way you would anyone else. It helps, a little.', 'good'); }
   else if (mode === 'allow'){ applyTagDeltas({humble:1}); S.stress = clamp(S.stress-6); log("You let it happen. Sometimes allowing it is the correct call, not a failure.", 'sys'); }
   else { applyTagDeltas({hard:1}); S.energy = Math.max(0, S.energy-10); log('You push through it anyway, on will alone. It costs you.', 'bad'); }
+  if (RULES.outcomeCards) showOutcome('notToday', 'Not today', mode === 'coax' ? 'You talk to yourself the way you would to a tired horse. "Come on, then." After a while something gets up.'
+    : mode === 'allow' ? 'You let it have the morning. The lake goes on without you, and so does everything else. It turns out it can.' : 'You get up. Nothing in you agreed to it.', before);
   render();
 }
 export function breakdownDailyTick(notes?){

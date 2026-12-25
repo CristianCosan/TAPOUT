@@ -6,7 +6,10 @@ import { CAST } from '@tapout/content';
 import { runSolo } from './lockstep.ts';
 
 // Third-person lines that are about someone else, not the player.
-const ALLOWED = [/Let him have it/, /He looks like a Roger/, /seen bolder men/];
+const ALLOWED = [/Let him have it/, /He looks like a Roger/, /seen bolder men/,
+  /Dan," he says/, /he switches it off/, /comes up the stones with his bag/, /takes his hat off/, /^He gives nothing away|He is up there\. He watches|what he made of it|he complained about it|on his snag/, /He'll ask/, /<div class="wsub">He /];
+/** What a player reads: the page's own copy of a scene's parts is the same words again. */
+const readable = (html: string): string => html.replace(/data-scene="[^"]*"/, '').replace(/<\/(div|h3|li|button)>/g, '\n').replace(/<[^>]+>/g, '');
 
 describe('TAP / OUT runs, read back', () => {
   const runs = Array.from({ length: 12 }, (_, i) =>
@@ -20,7 +23,7 @@ describe('TAP / OUT runs, read back', () => {
 
   it('always says "you", never "he"', () => {
     const thirdPerson = shown
-      .flatMap((text) => text.split(/(?<=[.!?])\s+/))
+      .flatMap((text) => readable(text).split(/(?<=[.!?])\s+|\n/))
       .filter((sentence) => /\b(he|his|him|himself)\b/i.test(sentence) && !ALLOWED.some((ok) => ok.test(sentence)));
     expect(thirdPerson).toEqual([]);
   });

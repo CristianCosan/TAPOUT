@@ -26,6 +26,9 @@ import { computeBMI, hasKit, log, rollPredatorNext, rollWeather, sensitivityMul,
 import { RULES, say } from './rules.ts';
 import { lateBuilt, lateTick } from './late.ts';
 import { S, SETTINGS } from './state.ts';
+import { sayLine } from './book.ts';
+import { gauge, showOutcome } from './outcome.ts';
+import { vehicle } from './facts.ts';
 import { checkThreads, showForcedTapoutCinematic, tickDryingAtFire, tickShiverClear } from './threads.ts';
 import { queueLocNews } from './travel.ts';
 import { GAME, WEATHER, LONELY_LINES, TUNING, computeMaxEnergy, contextualTapReason, LATE_UPGRADES, STOVE } from './tuning.ts';
@@ -153,7 +156,7 @@ export function actSleep(early?){
     if (RULES.medicWatch){
       S.health = 1; S.minHealth = Math.min(S.minHealth, S.health);
       notes.forEach(n=>log(n,'event'));
-      log('🩺 Somebody was watching the feed. The boat comes in before first light and the medics find you curled by a dead fire, barely answering. They don\'t ask. This is the end of the run.', 'bad');
+      log(`🩺 Somebody was watching the feed. ${RULES.trueEndings && vehicle() === 'helicopter' ? 'The helicopter' : 'The boat'} comes in before first light and the medics find you ${RULES.trueEndings ? 'barely answering' : 'curled by a dead fire, barely answering'}. They don't ask. This is the end of the run.`, 'bad');
       endGame('med'); return;
     }
     S.deathSource = 'collapse'; endGame('dead'); return;
@@ -383,6 +386,7 @@ export function resolveRaidShot(shoot?){
   const {steal, raiderName} = S.pendingRaid;
   S.pendingRaid = null;
   const notes = S._nightNotes || [];
+  const before = gauge(), said = notes.length;
   if (shoot){
     S.arrows--;
     if (rand() < 0.55) notes.push("You've got it. An arrow into the dark - it yelps and bolts, empty-handed. Your food is safe.");
@@ -391,8 +395,18 @@ export function resolveRaidShot(shoot?){
     notes.push('😨 You lie still and let it finish. Easier than the alternative, some nights.');
     applyRaid(steal, raiderName, notes);
   }
+  if (RULES.outcomeCards){
+    const kept = gauge().meat === before.meat;
+    notes.length = said;
+    notes.push(kept ? '🦡 A wolverine came for the food in the night. It left without any.' : `🦡 A wolverine got into the food in the night. −${before.meat - gauge().meat} meat.`);
+    S._nightNotes = notes;
+    showOutcome('raidShot', 'In the dark', !shoot ? 'You lie still and listen to it eat. It chews with its mouth open. Then it is quiet, which is somehow worse.'
+      : kept ? 'You shoot at the noise. The noise says something you will not forget, and leaves. Your food is where you put it.' : 'You shoot at the noise. The arrow goes off into Canada. The noise stops, thinks about it, and carries on eating.', before, 'hideModal(); afterRaid()', 'Back to sleep');
+    return;
+  }
   finishNight(notes);
 }
+export function afterRaid(){ finishNight(S._nightNotes || []); }
 export const HUMOR_POOL: any = [
   "Taking a piece of wood too, for good measure. You almost respect the thoroughness.",
   "At this point you're fairly sure it has a schedule and you're just part of its rounds.",
@@ -444,7 +458,8 @@ export function finishNight(notes?){
   }
   if (lateRiseH > 0){
     S.hour += lateRiseH;
-    notes.push(`😴 You couldn't make yourself move until ${hh(S.hour)}. ${lateRiseWhy}`);
+    const late = RULES.trueLines ? sayLine('late') : null;
+    notes.push(late ? `😴 ${late}` : `😴 You couldn't make yourself move until ${hh(S.hour)}. ${lateRiseWhy}`);
   }
   if (S.hour >= TUNING.night.hardCapHour){
     console.error(`[anti-freeze] wake hour reached ${S.hour.toFixed(3)} - clamping into the legal window.`);
@@ -531,7 +546,12 @@ export function finishNight(notes?){
     S.maxEnergy = Math.max(20, S.maxEnergy - debtAtDawn);
     notes.push(`🔋 Yesterday's borrowed energy (${roundDisplay(debtAtDawn)}) comes due - max energy trimmed to ${roundDisplay(S.maxEnergy)} today.`);
   }
-  if (S.maxEnergy !== prevMax) notes.push(`⚡ ${S.maxEnergy>prevMax?'A better stretch shows - max energy has risen to':'The toll of the weeks shows - max energy has slipped to'} ${RULES.wholeNumbers ? roundDisplay(S.maxEnergy) : S.maxEnergy}.`);
+  if (RULES.trueLines){
+    // Only when it is a real step, and only with a line that is true today.
+    const by = S.maxEnergy - prevMax;
+    if (Math.abs(by) >= 4){ const t = sayLine(by > 0 ? 'energy.up' : 'energy.down'); if (t) notes.push(`⚡ ${t}`); }
+  }
+  else if (S.maxEnergy !== prevMax) notes.push(`⚡ ${S.maxEnergy>prevMax?'A better stretch shows - max energy has risen to':'The toll of the weeks shows - max energy has slipped to'} ${RULES.wholeNumbers ? roundDisplay(S.maxEnergy) : S.maxEnergy}.`);
   S.peakMax = Math.max(S.peakMax, S.maxEnergy);
   if (S.day % 2 === 0) S.forageDep = Math.max(0, S.forageDep - 1);
   S.huntPressure = Math.max(0, S.huntPressure - 2);
@@ -709,7 +729,7 @@ export function finishNight(notes?){
       if (S.wonPending){
         S.winAtMedCheck = true;
         notes.forEach(n=>log(n,'event'));
-        log(`🩺 The boat comes in at first light, the way it does for a check. Nobody opens a med kit.`, 'good');
+        log(`🩺 The ${RULES.trueEndings ? vehicle() : 'boat'} comes in at first light, the way it does for a check. Nobody opens a med kit.`, 'good');
         endGame('win'); return;
       }
     }

@@ -9,6 +9,8 @@ import type { CallHome, HomeLetters, HomeState, HomeThread } from './home.ts';
 import { gate, type PanelEntry } from './panel.ts';
 import { comfortResolve, resolveDelta } from './resolve.ts';
 import { RULES } from './rules.ts';
+import { vehicle } from './facts.ts';
+import { showScene } from './scene.ts';
 import { log } from './setup.ts';
 import { S } from './state.ts';
 import { afterAction, spend } from './threads.ts';
@@ -97,6 +99,11 @@ export function showCallHome(kind?: string) {
   const text = kind === 'win'
     ? call.winParents
     : `${call.partner[(kind as 'tap' | 'med' | 'dead')] ?? call.partner.tap}${parents ? ` ${call.parentsAfter}` : ''}`;
+  if (RULES.trueEndings){
+    showScene({ kind: 'scene', id: 'call-home', art: 'call-home', title: call.title, lines: text.replace(/\{ride\}/g, vehicle()).split('\n').map((t) => ({ text: t })),
+      choices: [{ label: 'Go on', onclick: `hideModal(); showFinalStatsScreen('${kind}')` }] });
+    return;
+  }
   showModal(`<h3>${call.title}</h3><div class="wsub tw" id="twHome" onclick="skipTypewriter('twHome')"></div><button class="mbtn" onclick="hideModal(); showFinalStatsScreen('${kind}')">Continue</button>`);
   typewriterInto('twHome', text, 16);
 }

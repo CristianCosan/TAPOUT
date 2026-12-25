@@ -27,4 +27,15 @@ Ten things I would change as a player:
 9. The meat is in lbs, the man is in kg.
 10. The ending told me about an antler I never had and arrows I had fired.
 
-Next: stage 2, the A bugs.
+## Stage 2 · The broken moments (A1 to A10) · done 25 December 2026
+
+Done: four new switches (`outcomeCards`, `trueEndings`, `thermometer`, `trueLines`). A win opens with first light, the
+motor, Kerry and Mara, in their voices. A loss starts with the call, and the morning after is built from `facts.ts`, the
+one place that knows what happened in a run. Every choice is answered on a card, and "Verdict:" is gone. One function
+says boat or helicopter. The counter and the flyover never show the last one leaving. Day 1 reads 12 to 16 °C at noon,
+and the land is autumn until the run says otherwise. Lines come from a book with conditions (`book.ts`, `body.ts`,
+`farewell.ts`). The page around the game is gone. Checked: `broken-moments.test.ts` (one block per bug, 210 whole runs),
+a thousand runs with `last-one.cli.ts`, parity 10 of 10, pictures in `docs/pictures/stage-2/`. A8, the screen that
+doesn't fit, has its first fix (the numbers fit their box); the three shapes themselves are stage 5.
+
+Next: stage 3, the page taken apart.

@@ -42,8 +42,8 @@ function syncS(){VW=SES.getView();V=VW?VW.state:null;if(!S)S=blankS();if(!V)retu
   S.wood=Math.round((V.stock.wood||0)+(V.stock.firewood||0));S.fish=Math.min(4,V.smoked|0);S.hares=0;S.hips=4;
   S.snares=Math.min(3,(V.snareList||[]).length);S.caught=0;
   const ls=(V.lineList||[]).slice(0,2).map(l=>({n:String(l.spotId||'line'),set:true,fish:0}));while(ls.length<2)ls.push({n:'',set:false,fish:0});S.lines=ls;
-  S.wx=[];S.temps=[];S.wx[d-1]=WXMAP[V.weather]||'over';S.temps[d-1]=Math.round(T.ambientTempC());S.iceDay=T.iceCm()>0?1:999;
-  S.rivals=new Array(Math.max(0,V.rivals|0)).fill('');if(!OWX.deck){OWX.deck=owDeck();OWX.used=[];OWX.events=[]}S.deck=OWX.deck;S.used=OWX.used;S.events=OWX.events;S.felled=OWX.felled;S.flags=OWX.flags;S.mapSeed=OWX.mapSeed;S.season=OWX.season;S.winter=OWX.winter;S.phase='day';
+  S.wx=[];S.temps=[];S.wx[d-1]=WXMAP[V.weather]||'over';S.temps[d-1]=Math.round(T.ambientTempC());{const q=T.seasonNow(),since=Math.max(0,d-(V.iceFrom??V.zeroCrossDay??d));S.land={season:q,snow:q==='frost'?.14:q==='snow'?Math.min(.72,.5+since*.05):q==='deep'?.92:0,ice:T.iceOnLake()?T.iceCm():0}}S.iceDay=S.land.ice>0?1:999;
+  S.rivals=new Array(T.rivalsShown()).fill('');if(!OWX.deck){OWX.deck=owDeck();OWX.used=[];OWX.events=[]}S.deck=OWX.deck;S.used=OWX.used;S.events=OWX.events;S.felled=OWX.felled;S.flags=OWX.flags;S.mapSeed=OWX.mapSeed;S.season=OWX.season;S.winter=OWX.winter;S.phase='day';
   S.log=(V.log||[]).slice(0,2).reverse().map(l=>noEmo(l.msg))}
 const vDusk=()=>V?T.duskHour():N.dusk0;
 // ---------- start of a run ----------
@@ -128,14 +128,15 @@ function onView(){const before=S?S.day:0;syncS();if(!V)return;
   if(VW.modal&&PENDFLY&&(VW.modal.match(/onclick=/g)||[]).length>=2&&VW.modal!==onView.last)NIGHTCH++;onView.last=VW.modal;
   if(OWCARD&&VW.endScreen)OWCARD=false;if(OWCARD&&!VW.modal){refresh();save();return}
   refresh();save();
-  if(VW.modal){showV12()}else if(V12M){V12M=false;closeModal()}
+  if(VW.modal){showV12()}else if(V12M){V12M=false;stopScene();closeModal()}
   if(VW.result&&VW.result.id!==LASTRES&&!VW.modal){LASTRES=VW.result.id;popResult(VW.result)}
   if(VW.endScreen&&!VW.modal){if(!ENDSHOWN)showEnd();return}
   if(PENDFLY&&!VW.modal&&!FLY&&!CINE){if(!NIGHTCH&&OWX.cardDay!==V.day&&!V.over){OWX.cardDay=V.day;saveX();if(showOWCard())return}PENDFLY=false;dayFly()}}
 SES.subscribe(()=>{if(OWX)onView()});
-const LEFT=(n)=>`${n===undefined?V.rivals:n} remaining`;
+const LEFT=(n)=>`${n===undefined?T.rivalsShown():n} remaining`;
 // Sir's approved flyover (11-17): the count as it was, each rival who tapped out, then the new count.
-function dayFly(){const out=(V.rivalOrder||[]).filter(r=>r.day===V.day);const lines=[[`Day ${V.day}`,`${hhmm(V.hour)} · ${WXL()} · ${LEFT(V.rivals+out.length)}`]];
+// The last one leaving is never shown: Kerry tells it (brief A10).
+function dayFly(){const out=(V.rivalOrder||[]).filter(r=>r.day===V.day);if(V.rivals<=0)out.pop();const lines=[[`Day ${V.day}`,`${hhmm(V.hour)} · ${WXL()} · ${LEFT(T.rivalsShown()+out.length)}`]];
   if(out.length){out.forEach(r=>lines.push([r.name,'tapped out']));lines.push([LEFT(),''])}
   if(T.iceCm()>0)lines.push(['Ice on the lake',Math.round(T.iceCm())+' cm']);
   if(V.weather==='storm')lines.push(['A storm today','']);
@@ -145,13 +146,26 @@ const POPBARS={energy:'energy',health:'health',hunger:'food',thirst:'water',warm
 function popResult(r){const at=[P.x,P.y-210],parts=[];Object.entries(r.bars||{}).forEach(([k,d])=>{d=Math.round(d);if(d&&POPBARS[k])parts.push({t:`${d>0?'+':'−'}${Math.abs(d)} ${POPBARS[k]}`,good:k==='stress'?d<0:d>0})});
   Object.entries(r.stores||{}).forEach(([k,d])=>{d=Math.round(d);k=k.replace(/^inv-/,'');k=STORENAME[k]||k;if(d)parts.push({t:`${d>0?'+':'−'}${Math.abs(d)} ${k}`,good:d>0})});
   parts.filter(p=>p.good).slice(0,5).forEach((p,i)=>pops.push({x:at[0],y:at[1]-i*38,t:p.t,b:performance.now()/1000+i*.12,good:p.good}))}
-function showV12(){V12M=true;const html=inert(VW.modal);
+// A scene of ours (a card's outcome, the endings): its lines come one at a time, each with its voice when it has one.
+let SCN=null;const VOX=new Audio();
+function stopScene(){if(SCN){clearTimeout(SCN.t);SCN=null}VOX.pause();modalEl.classList.remove('ending')}
+function showScene2(s){if(cardEl.dataset.v===VW.modal)return;stopScene();cardEl.dataset.v=VW.modal;cardEl.classList.remove('wide');V12M=true;
+  modalEl.classList.toggle('ending',!!V.over);
+  cardEl.innerHTML=`<div class="scene">${s.title?`<h2>${s.title}</h2>`:''}${s.lines.map(l=>`<p class="wait">${l.who&&l.who!=='You'?`<b>${l.who}</b>`:''}${noEmo(l.text)}</p>`).join('')}${s.changes&&s.changes.length?`<div class="chg">${s.changes.map(c=>`<span class="${(c.what==='stress'?-c.n:c.n)>0?'up':'dn'}">${c.n>0?'+':'−'}${Math.abs(c.n)} ${c.what}</span>`).join('')}</div>`:''}</div>`;
+  const ps=[...cardEl.querySelectorAll('.scene p')],me=SCN={t:0,i:0};
+  const done=()=>{if(SCN!==me)return;clearTimeout(me.t);me.end=true;ps.forEach(p=>p.classList.remove('wait'));if(cardEl.querySelector('.choice'))return;
+    s.choices.forEach(c=>{const b=btn(`<b>${noEmo(c.label)}</b>`,()=>{if(SCN===me)stopScene();cardEl.dataset.v='';SES.click(c.onclick)},'choice');cardEl.appendChild(b)});const f=cardEl.querySelector('.choice');if(f)f.focus()};
+  const step=()=>{if(SCN!==me||me.end)return;const l=s.lines[me.i],p=ps[me.i];if(!l){done();return}me.i++;
+    const say=()=>{if(SCN!==me)return;p.classList.remove('wait');const read=900+l.text.length*32;if(l.clip&&A.on!==false){VOX.src=`voice/${l.clip}.ogg`;VOX.volume=.9;VOX.onended=()=>{if(SCN===me&&!me.end){clearTimeout(me.t);me.t=setTimeout(step,500)}};VOX.play().catch(()=>{});me.t=setTimeout(step,Math.max(read,14000))}else me.t=setTimeout(step,V.over?read:0)};
+    me.t=setTimeout(say,(l.hold||0)*1000)};
+  cardEl.onclick=e=>{if(!me.end&&SCN===me&&!e.target.closest('button'))done()};openModal();if(V.over||s.lines.some(l=>l.clip))step();else done()}
+function showV12(){if(VW.scene){showScene2(VW.scene);return}stopScene();V12M=true;const html=inert(VW.modal);
   if(cardEl.dataset.v!==html){cardEl.classList.remove('wide');cardEl.innerHTML=`<div class="v12">${html}</div>`;cardEl.dataset.v=html}
   for(const [id,el] of VW.elements){if(id.startsWith('end'))continue;const n=cardEl.querySelector('#'+CSS.escape(id));if(!n)continue;
     if(el.innerHTML)n.innerHTML=inert(el.innerHTML);else if(el.textContent)n.textContent=noEmo(el.textContent)}
   cardEl.querySelectorAll('.mbtn').forEach(b=>b.classList.add('choice'));music.mood(V.hour>=vDusk()||V.hour<T.dawnHour()?'night':'day');openModal()}
 cardEl.addEventListener('click',e=>{const t=e.target.closest('[data-handler]');if(!t||t.disabled)return;e.preventDefault();sfx('step');cardEl.dataset.v='';SES.click(t.getAttribute('data-handler'))});
-function showEnd(){ENDSHOWN=true;const el=id=>VW.elements.get(id)||{},tx=id=>noEmo(el(id).textContent||''),hx=id=>inert(el(id).innerHTML||'');
+function showEnd(){stopScene();ENDSHOWN=true;const el=id=>VW.elements.get(id)||{},tx=id=>noEmo(el(id).textContent||''),hx=id=>inert(el(id).innerHTML||'');
   const K=META.kit||(META.kit={runs:0,open:[]});K.runs++;
   const fresh=T.KIT_POOL.filter(k=>!k.std&&!K.open.includes(k.id)&&KIT_UNLOCK[k.id]&&KIT_UNLOCK[k.id].test(V));fresh.forEach(k=>K.open.push(k.id));
   const best=META.best,isBest=!best||V.day>best.day;if(isBest)META.best={day:V.day,place:best?best.place:10};
@@ -272,7 +286,7 @@ function refresh(){if(!S)return;current=ensureScene(S.site);
   const h=VW.hud,ht=id=>h.get(id)?noEmo(carryWords(String(h.get(id).html||(h.get(id).text??'')).replace(/<[^>]+>/g,''))):'';
   $('cDay').textContent=`DAY ${V.day} · ${hhmm(V.hour)}`;$('cWx').textContent=WXL();$('cFc').textContent=ht('chip-wet')+' · '+ht('pillWeight');
   {const a=T.dawnHour(),b=vDusk()+1.5,el=$('cSlots');el.innerHTML=`<b style="width:${clamp((V.hour-a)/(b-a),0,1)*100}%"></b><u style="left:${(vDusk()-a)/(b-a)*100}%"></u>`}
-  $('rivals').innerHTML=`<b>${V.rivals}</b> ${V.rivals===1?'rival':'rivals'} left`;$('rivals').hidden=false; // Sir 11-19: "show"
+  $('rivals').innerHTML=`<b>${T.rivalsShown()}</b> ${T.rivalsShown()===1?'rival':'rivals'} left`;$('rivals').hidden=false; // Sir 11-19: "show"
   const mp=$('map');mp.innerHTML='';['camp','shore','woods'].forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=SCENES[k].name;if(k===V.loc)b.className='here';
     const tb=h.get('tab-'+k);b.disabled=k===V.loc||!!(tb&&tb.disabled)||V.over;b.title=ht('tt-'+k)+` (${k[0].toUpperCase()})`;b.onclick=()=>travel(k);mp.appendChild(b)});
   const bar=(k,n,c)=>{const v=k==='energy'?V.energy/V.maxEnergy*100:V[k],val=k==='energy'?ht('val-energy'):Math.round(V[k]),low=k==='stress'?v>75:v<25;

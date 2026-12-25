@@ -43,13 +43,14 @@ import * as testMode from './v12/testMode.ts';
 import * as jobs from './v12/jobs.ts';
 import * as nights from './v12/nights.ts';
 import * as asks from './v12/asks.ts';
+import * as farewell from './v12/farewell.ts';
 
 export type { HomeThread } from './v12/home.ts';
 
 const MODULES = [
   breakSequence, breakdown, camp, cards, cost, director, endingSequences, endings, food, gear, ice, late, moreCards, helpers,
   interior, medical, modifiers, night, person, recorder, resolve, rules, setup, shore, tags, threads,
-  travel, tuning, woods, worry, panel, home, letters, testMode, jobs, nights, asks,
+  travel, tuning, woods, worry, panel, home, letters, testMode, jobs, nights, asks, farewell,
 ];
 
 /** Every function v12 defines, by its v12 name. */
@@ -198,3 +199,6 @@ export { roundDisplay, hh, duskHour, dawnHour } from './v12/helpers.ts';
 export function setRivalNews(on: boolean): void {
   setSettings({ ...SETTINGS, showRivalNews: on });
 }
+export { setBook, type Book, type Line, type When } from './v12/book.ts';
+export { readScene, type Scene, type SceneChoice, type SceneLine } from './v12/scene.ts';
+export { iceOnLake, isFact, factNames, rivalsShown, seasonNow, vehicle, type Fact, type Season } from './v12/facts.ts';

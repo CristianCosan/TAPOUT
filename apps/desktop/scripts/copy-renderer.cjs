@@ -38,4 +38,6 @@ fs.copyFileSync(path.join(source, 'rules.js'), path.join(target, 'rules.js'));
 for (const f of fs.readdirSync(path.join(source, 'fonts'))) {
   fs.copyFileSync(path.join(source, 'fonts', f), path.join(target, 'fonts', f));
 }
+// The recorded voices, for the endings (brief A1).
+fs.cpSync(path.resolve(__dirname, '../../game/public/voice'), path.join(target, 'voice'), { recursive: true });
 console.log('renderer built from one-winter/game.html');

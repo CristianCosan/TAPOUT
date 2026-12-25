@@ -10,15 +10,19 @@ import {
   hudRecord,
   type HudElement,
   parseHandler,
+  readScene,
   restoreRun,
+  rivalsShown,
+  setBook,
   setPresenter,
   snapshotRun,
   startRun,
   type PanelEntry,
   type Run,
   type RunSnapshot,
+  type Scene,
 } from '@tapout/core';
-import { CAST, GAME_VERSION, P1, THOUGHT_TIMING } from '@tapout/content';
+import { BOOK, CAST, GAME_VERSION, P1, THOUGHT_TIMING } from '@tapout/content';
 import { logError } from './crash.ts';
 import { RESTORED_FROM, RUN_KEY, SaveStore } from './saves.ts';
 
@@ -37,6 +41,10 @@ export interface View {
   panel: PanelEntry[];
   hud: ReadonlyMap<string, HudElement>;
   modal: string | null;
+  /** The parts of what is on screen, when it is one of ours: a card, its outcome, a scene. */
+  scene: Scene | null;
+  /** How many of the others the player may see left. The last one leaving is never shown. */
+  rivals: number;
   elements: ReadonlyMap<string, PageElement>;
   endScreen: boolean;
   /** What the last action did, once it has finished (no modal left open). */
@@ -111,6 +119,7 @@ export class Session {
   private readonly saves: SaveStore<SaveBody>;
 
   constructor(private readonly storage: Storage | null) {
+    setBook(BOOK);
     this.saves = new SaveStore<SaveBody>(storage, GAME_VERSION);
     setPresenter({
       showModal: (html) => {
@@ -455,6 +464,8 @@ export class Session {
         panel: actionPanel(),
         hud: hudRecord(),
         modal: this.modal,
+        scene: readScene(this.modal),
+        rivals: rivalsShown(),
         elements: new Map(this.elements),
         endScreen: this.elements.has('endScreen') && !this.elements.get('endScreen')!.classes.has('hidden'),
         result: this.result,

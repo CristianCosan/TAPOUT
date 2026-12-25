@@ -17,6 +17,8 @@ import { S } from './state.ts';
 import { applyTagDeltas } from './tags.ts';
 import { isNightNow, maybeSlip } from './threads.ts';
 import { BUILD_NEED, GAME, TUNING } from './tuning.ts';
+import { gauge, plainly, showOutcome } from './outcome.ts';
+import { showScene } from './scene.ts';
 import { hideModal, render, showModal } from './ui.ts';
 import { killAnimal, rememberLostAnimal } from './woods.ts';
 import { triggerBearDread } from './worry.ts';
@@ -140,9 +142,22 @@ export const CARDS: any = {
     ],
   },
 };
+/** Writes an answer down, and with outcomeCards puts it on a card of its own. */
+function land(id, title, text, cls, before){
+  if (!RULES.outcomeCards){ log(text, cls); return; }
+  log(plainly(text), cls);
+  if (!S.over) showOutcome(id, title, text, before);
+}
 export function resolveWolverineFace(){
+  const before = gauge();
   const inSight = rand() < 0.55;
   if (!inSight){
+    if (RULES.outcomeCards){
+      S.stress = clamp(S.stress + 6);
+      land('wolverineGone', 'Nothing there', 'It heard the flap and went. There are prints on the lid, five toes each, as neat as a signature.', 'good', before);
+      render();
+      return;
+    }
     log("Verdict: it ran off as you stepped out. Encounter over - small stress, a note for the morning about the cache.", 'good');
     S.stress = clamp(S.stress + 6);
     render();
@@ -157,26 +172,31 @@ export function resolveWolverineFace(){
   showModal(html);
 }
 export function resolveWolverineArrow(){
+  const before = gauge();
   S.arrows--;
   if (rand() < 0.55){
     addMeat(GAME.wolverine.meat, 'wolverine');
     S.tot.animalsKilled = (S.tot.animalsKilled||0)+1;
     S.arrows += rand()<0.6 ? 1 : 0;
     applyTagDeltas({proud:1,bold:1});
-    log("Verdict: you've got it. Clean, at cache range - the arrow's probably still in it or close by. 10 meat, fatty and caloric, and several days you won't have to worry about it raiding you again. You went back to sleep excited by the rising of the dawn and the carving of the intruder.", 'good');
+    const text = "Verdict: you've got it. Clean, at cache range - the arrow's probably still in it or close by. 10 meat, fatty and caloric, and several days you won't have to worry about it raiding you again. You went back to sleep excited by the rising of the dawn and the carving of the intruder.";
+    if (!RULES.outcomeCards) log(text, 'good');
     S.morale = clamp(S.morale + 8);
     pushModifier('wolverineFreeNights', '🦡 Raid-free', 'That wolverine won\'t be back for a few days.', 'pos', 4);
+    if (RULES.outcomeCards) land('wolverineShot', 'One arrow', 'It goes over backwards off the cache and does not get up. Ten meat, mostly fat. You carve it by firelight, because you were never going to sleep now.', 'good', before);
   } else {
-    log("Verdict: you missed. The arrow's gone into the dark - probably recoverable at the cache come light, but the wolverine isn't waiting around to find out.", 'bad');
+    land('wolverineMissed', 'One arrow', RULES.outcomeCards ? 'The string slaps, and something out in the dark goes tick against a stone. The wolverine is already gone. So is the arrow.' : "Verdict: you missed. The arrow's gone into the dark - probably recoverable at the cache come light, but the wolverine isn't waiting around to find out.", 'bad', before);
   }
   render();
 }
 export function resolveWolverineCharge(){
+  const before = gauge();
   const bolts = rand() < 0.45;
   if (bolts){
     applyTagDeltas({bold:1,hard:1});
-    log("Verdict: it bolts the second you close the distance - all bluff, gone into the dark. You stand there breathing hard for a minute.", 'good');
+    if (!RULES.outcomeCards) log("Verdict: it bolts the second you close the distance - all bluff, gone into the dark. You stand there breathing hard for a minute.", 'good');
     S.stress = clamp(S.stress + 8);
+    if (RULES.outcomeCards) land('wolverineBolts', 'You run at it', 'It looks at you, looks at the knife, and leaves. All that noise, for nothing. You stand there in your socks, breathing.', 'good', before);
   } else {
     const kill = rand() < 0.35;
     S.injury = {type:'wrist', days:5};
@@ -186,23 +206,27 @@ export function resolveWolverineCharge(){
     if (kill){
       addMeat(GAME.wolverine.meat, 'wolverine');
       S.tot.animalsKilled = (S.tot.animalsKilled||0)+1;
-      log("Verdict: it doesn't run. These things are tougher than they look - it comes in and you go down together, knife-work close and ugly. You win it, but not clean: a torn forearm, a bitten hand that's going to hurt every hand-tag task for days. 10 meat on the ground and a story you won't tell straight.", 'bad');
+      if (!RULES.outcomeCards) log("Verdict: it doesn't run. These things are tougher than they look - it comes in and you go down together, knife-work close and ugly. You win it, but not clean: a torn forearm, a bitten hand that's going to hurt every hand-tag task for days. 10 meat on the ground and a story you won't tell straight.", 'bad');
       S.morale = clamp(S.morale + 4);
+      if (RULES.outcomeCards) land('wolverineFight', 'You run at it', 'It does not leave. It comes in low and you go down together. When it stops, the one still moving is you. Ten meat, a torn sleeve, and a hand you can\'t close.', 'bad', before);
     } else {
-      log("Verdict: it doesn't run, and it doesn't lose either. A torn forearm, a bitten hand, and the wolverine gone with your food anyway. That was a bad trade.", 'bad');
+      if (!RULES.outcomeCards) log("Verdict: it doesn't run, and it doesn't lose either. A torn forearm, a bitten hand, and the wolverine gone with your food anyway. That was a bad trade.", 'bad');
       S.morale = clamp(S.morale - 8);
       const lost = Math.min(meatCount()+S.smoked, 6);
       const fm = takeMeat(Math.min(lost,meatCount())); takeSmoked(Math.max(0,lost-fm));
+      if (RULES.outcomeCards) land('wolverineLoses', 'You run at it', 'It does not leave. It bites straight through the hand, takes what it came for, and goes off with it at a walk. Fifteen kilos, you find out later. Fifteen.', 'bad', before);
     }
   }
   render();
 }
 export function resolveWolverineBackOff(){
+  const before = gauge();
   applyTagDeltas({cautious:1,humble:1});
   const lost = Math.min(meatCount()+S.smoked, 5+Math.floor(rand()*5));
   const fm = takeMeat(Math.min(lost,meatCount())); takeSmoked(Math.max(0,lost-fm));
   S.morale = clamp(S.morale - 6);
-  log(`Verdict: you cede the night. −${lost} food, and you hate yourself for it a little. Safe is safe, though.`, 'bad');
+  if (RULES.outcomeCards) land('wolverineKeeps', 'You back off', 'You go backwards, slowly, into your own shelter, and listen to somebody else eat your dinner. Both hands still work. You keep looking at them.', 'bad', before);
+  else log(`Verdict: you cede the night. −${lost} food, and you hate yourself for it a little. Safe is safe, though.`, 'bad');
   render();
 }
 export const HEYBEAR_YELL_SUCCESS_POOL: any = [
@@ -260,25 +284,33 @@ export function panicSteps(){
       wrong:{label:'Freeze. Do nothing.', text:"You sit there and let it run its course with nothing to push against. It takes longer than it needed to."} },
   ];
 }
-export function showPanicStep(step?){
+export function showPanicStep(step?, answer?){
   const steps = panicSteps();
+  const before = gauge();
   if (step >= steps.length){
     const wentWell = (S._panicRights||0) >= 3;
     S._panicRights = 0;
     if (wentWell){
       S.stress = clamp(S.stress - 35);
       applyTagDeltas({hard:1,spiritual:1});
-      log('🌊 Verdict: it breaks. Not gone - it never fully goes - but walked down to something survivable.', 'good');
+      if (RULES.outcomeCards) land('panicBreaks', 'It breaks', `${answer} And then it lets go of you, a finger at a time. You are kneeling on the ground. You don't remember kneeling.`, 'good', before);
+      else log('🌊 Verdict: it breaks. Not gone - it never fully goes - but walked down to something survivable.', 'good');
     } else {
       S.stress = clamp(S.stress - 10);
       S.morale = clamp(S.morale - 8);
       applyTagDeltas({spiritual:1});
-      log('🌊 Verdict: it runs its full course. You come out the other side of it, but rougher than you needed to be.', 'bad');
+      if (RULES.outcomeCards) land('panicRuns', 'It runs out', `${answer} It stops when it wants to. You are lying on your side with moss in your mouth, and the light has moved.`, 'bad', before);
+      else log('🌊 Verdict: it runs its full course. You come out the other side of it, but rougher than you needed to be.', 'bad');
     }
     render();
     return;
   }
   const s = steps[step];
+  if (RULES.outcomeCards){
+    showScene({ kind: 'card', id: 'panic', art: 'panic', title: s.title, lines: [...(answer ? [{ text: answer }] : []), { text: s.body }], choices: [
+      { label: s.right.label, onclick: `hideModal(); resolvePanicChoice(${step}, true)` }, { label: s.wrong.label, onclick: `hideModal(); resolvePanicChoice(${step}, false)` }] });
+    return;
+  }
   showModal(`<h3>${s.title}</h3><div class="wsub">${s.body}</div>
     <button class="mbtn" onclick="hideModal(); resolvePanicChoice(${step}, true)">${s.right.label}</button>
     <button class="mbtn ghost" onclick="hideModal(); resolvePanicChoice(${step}, false)">${s.wrong.label}</button>`);
@@ -286,10 +318,10 @@ export function showPanicStep(step?){
 export function resolvePanicChoice(step?, wasRight?){
   const s = panicSteps()[step];
   const verdict = wasRight ? s.right.text : s.wrong.text;
-  log(`🌊 Verdict: ${verdict}`, wasRight ? 'good' : 'bad');
+  log(RULES.outcomeCards ? `🌊 ${verdict}` : `🌊 Verdict: ${verdict}`, wasRight ? 'good' : 'bad');
   if (wasRight){ S._panicRights = (S._panicRights||0) + 1; }
   else { S.morale = clamp(S.morale - 4); }
-  showPanicStep(step+1);
+  showPanicStep(step+1, verdict);
 }
 export function maybeMartenVignette(){
   log(`🐿 ${S.martenNamed} sits up on a stump nearby and watches you work for a while, unbothered, like it's got opinions about your technique.`, 'sys');
@@ -319,6 +351,10 @@ export function fireCard(card?){
   S._pendingCard = card;
 }
 export function showCard(card?){
+  if (RULES.outcomeCards){
+    showScene({ kind: 'card', id: card.id, art: card.id, title: card.title || '', lines: [{ text: card.scene }], choices: card.choices.map((ch,i) => ({ label: ch.label, onclick: `resolveCardChoice('${card.id}',${i})` })) });
+    return;
+  }
   const btns = card.choices.map((ch,i) => `<button class="mbtn ${i===0?'':'ghost'}" onclick="resolveCardChoice('${card.id}',${i})">${ch.label}</button>`).join('');
   showModal(`<h3>${card.title||''}</h3><div class="wsub">${card.scene}</div>${btns}`);
 }
@@ -355,12 +391,14 @@ export function resolveCardChoice(cardId?, choiceIdx?){
 /** The last step of any card: what it did, what it says, and the run's memory of it. */
 export function landOutcome(card?, label?, outcome?){
   const notes = [];
+  const before = gauge();
   if (outcome.effects) outcome.effects(notes);
-  const resolvedText = outcome.textFn ? outcome.textFn() : outcome.text;
+  const resolvedText = RULES.outcomeCards ? plainly(outcome.textFn ? outcome.textFn() : outcome.text) : outcome.textFn ? outcome.textFn() : outcome.text;
   S.cardHistory.push({id:card.id, day:S.day, choice:label, text:resolvedText});
   if (!S.over){
     log(`🎴 ${resolvedText}`, 'event');
     notes.forEach(n=>log(n,'event'));
+    if (RULES.outcomeCards) showOutcome(card.id, card.title || '', resolvedText, before);
   }
   render();
 }

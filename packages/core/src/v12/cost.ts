@@ -50,8 +50,22 @@ export function eTime(base?, tags=''){
   return v;
 }
 export function phaseOf(){ if (S.winter) return 'P3'; if (S.firstFrostHit) return 'P2'; return 'P1'; }
+// thermometer (brief A7): tempFor is the day's high, so that is what noon reads. Night is nine degrees under it, and
+// the hours between follow the sun. v12 put four degrees on top of the high all day long.
+const NIGHT_DROP = 9;
+/** What the sky does to it: a clear winter day is colder, a storm knocks a few degrees off, low cloud keeps some in. */
+function skyC(){ return S.weather === 'storm' ? -3 : S.weather === 'cold' ? -1 : 0; }
+function hourDrop(){
+  const h = ((S.hour % 24) + 24) % 24;
+  if (h >= 12 && h < 15) return 0;
+  if (h >= 15) return Math.min(NIGHT_DROP, (h - 15) * 1.1);
+  return h < 5 ? NIGHT_DROP : NIGHT_DROP * (12 - h) / 7;
+}
+/** The cold as the body feels it, on the scale the warmth numbers were measured on. */
+const FELT = 4;
 export function ambientTempC(forceNight?){
   const night = forceNight !== undefined ? forceNight : (S.hour>=21 || S.hour<6);
+  if (RULES.thermometer) return Math.round(tempFor(S.day) + levelTempC() + skyC() - (forceNight === undefined ? hourDrop() : forceNight ? NIGHT_DROP : 0));
   let t2 = tempFor(S.day) + (night ? -5 : 4);
   if (S.weather==='storm') t2 -= 8;
   else if (S.weather==='clear') t2 -= 4;
@@ -73,7 +87,7 @@ export function effectiveInsulation(indoors?, fireActive?){
   return ins;
 }
 export function warmthDrainRate(outdoor?, forceNight?){
-  const t = ambientTempC(forceNight);
+  const t = ambientTempC(forceNight) + (RULES.thermometer ? FELT : 0);
   const feelsLike = t - (outdoor ? 3 : 0) - (S.weather==='storm' || S.weather==='rain' ? 3 : 0);
   const ins = effectiveInsulation(!outdoor);
   const deficit = Math.max(0, 17 - feelsLike);
@@ -99,7 +113,7 @@ export function healthCeiling(){
 
 /** Proposed 2026-12-23 (warmBalance): where warmth settles right now. */
 export function warmthLevel(outdoor: boolean, fire: boolean, night?: boolean){
-  const W = TUNING.warm, t = ambientTempC(night);
+  const W = TUNING.warm, t = ambientTempC(night) + (RULES.thermometer ? FELT : 0);
   const gale = S.weather === 'storm' ? W.gale * 2 : S.weather === 'rain' || S.weather === 'snow' ? W.gale : 0;
   let v;
   if (outdoor) v = W.outBase + t * W.outPerDegree - gale + (wearing('jacket') ? W.jacket : 0);

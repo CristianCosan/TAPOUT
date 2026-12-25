@@ -50,7 +50,7 @@ function fallIn(kind: 'ice' | 'rocks'){
     return;
   }
   if (S.warmth <= ICE.rescueWarmth){
-    log('🩺 The ice gives with a sound like a gunshot. You get yourself out, somehow, but your hands will not work and you cannot stop shaking. Somebody was watching the feed: the boat is there inside the hour. This is the end of the run.', 'bad');
+    log(`🩺 The ice gives with a sound like a gunshot. You get yourself out, somehow, but your hands will not work and you cannot stop shaking. Somebody was watching the feed: the ${RULES.trueEndings ? 'helicopter' : 'boat'} is there inside the hour. This is the end of the run.`, 'bad');
     endGame('med');
     return;
   }

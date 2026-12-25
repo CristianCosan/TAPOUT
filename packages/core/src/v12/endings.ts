@@ -6,6 +6,9 @@ import { showAnkleBreakCard } from './breakSequence.ts';
 import { offerBreakdownChoice } from './breakdown.ts';
 import { whoLabel } from './camp.ts';
 import { RULES } from './rules.ts';
+import { rivalsShown, vehicle } from './facts.ts';
+import { sixMonths, startDeath, startFarewell, whoHeWas } from './farewell.ts';
+import { showScene } from './scene.ts';
 import { showCard } from './cards.ts';
 import { ambientTempC } from './cost.ts';
 import { startEndingSequence } from './endingSequences.ts';
@@ -50,6 +53,14 @@ export function afterNightContinue2(){
 export function confirmTapOut(){
   if (S.over) return;
   if (S.medicalArc && S.medicalArc.forcedTapOnly){ forcedTapPhoneMoment(); return; }
+  if (RULES.trueEndings){
+    const n = rivalsShown();
+    showScene({ kind: 'scene', id: 'phone', art: 'phone', title: 'The phone is in your hand', lines: [
+      { text: `Day ${S.day}. ${n === 1 ? 'One other is still out there' : `${n} others are still out there`}, and none of them knows you are holding this.` },
+      { text: 'You press the button and somebody comes. No prize, no second go. Hot water, though. Bread.' }],
+      choices: [{ label: 'Keep holding it', onclick: 'confirmTapOutStep2()' }, { label: 'Put it down', onclick: 'hideModal()' }] });
+    return;
+  }
   const who = whoLabel('no one waiting, if you are honest');
   showModal(`
     <h3>The sat phone is in your hand</h3>
@@ -64,6 +75,11 @@ export function confirmTapOut(){
   `);
 }
 export function confirmTapOutStep2(){
+  if (RULES.trueEndings){
+    showScene({ kind: 'scene', id: 'phone-sure', art: 'phone', title: 'Are you sure?', lines: [{ text: 'Your thumb is on it. If you press, it is over, and it stays over.' }],
+      choices: [{ label: '"I\'m done. Come and get me."', onclick: "hideModal(); endGame('tap')" }, { label: 'Not yet', onclick: 'hideModal()' }] });
+    return;
+  }
   showModal(`
     <h3>Are you sure?</h3>
     <div class="wsub tw" id="twTapOut" onclick="skipTypewriter('twTapOut')"></div>
@@ -75,6 +91,11 @@ export function confirmTapOutStep2(){
 export function forcePhoneMoment(){
   if (S.over) return;
   S.phoneForcedDay = S.day;
+  if (RULES.trueEndings){
+    showScene({ kind: 'scene', id: 'phone-already', art: 'phone', title: 'The phone', lines: [{ text: 'It is already in your hand. You don\'t remember picking it up. It is warm.' }],
+      choices: [{ label: 'Put it down', onclick: 'hideModal()' }, { label: 'Make the call', onclick: 'confirmTapOutStep2()' }] });
+    return;
+  }
   showModal(`
     <h3>The phone is already in your hand</h3>
     <div class="wsub">You don't remember picking it up. It's just there, warm, waiting.</div>
@@ -92,9 +113,18 @@ export const CAUSES: any = {
 export function endGame(kind?){
   // Last one standing wins. With the ninth rival gone the game used to run on for up to three days, and a call or a
   // medical pull in that gap counted as a loss. Now either one brings the boat with Kerry in it.
-  if (RULES.lastOneStanding && S.rivals <= 0 && (kind === 'tap' || kind === 'med')){ S.winAtMedCheck = true; kind = 'win'; }
+  if (RULES.lastOneStanding && S.rivals <= 0 && (kind === 'tap' || kind === 'med')){
+    S.winAtMedCheck = true;
+    if (RULES.trueEndings){ S.over = true; S.cause = 'win'; hideModal(); startFarewell('win', kind); return; }
+    kind = 'win';
+  }
   S.over = true; S.cause = kind;
   hideModal();
+  if (RULES.trueEndings){
+    if (kind === 'dead'){ if (!S.deathSource) S.deathSource = 'collapse'; startDeath(S.deathSource === 'violent'); }
+    else startFarewell(kind);
+    return;
+  }
   startEndingSequence(kind);
 }
 export function showFinalStatsScreen(kind?){
@@ -103,7 +133,8 @@ export function showFinalStatsScreen(kind?){
   $('endTitle').textContent = title;
   $('endTitle').className = kind === 'win' ? 'gold' : '';
   $('endDay').textContent = S.day;
-  $('endCause').textContent = msg;
+  $('endCause').textContent = RULES.trueEndings ? whoHeWas() : msg;
+  if (RULES.trueEndings) $('endTitle').textContent = kind === 'win' ? 'The last one out' : kind === 'dead' && S.deathSource === 'violent' ? 'He didn\'t come home' : S.farewell?.how === 'med' || kind === 'dead' ? 'They came and got him' : 'He made the call';
   const t = S.tot;
   const comfort = (S.chair?1:0)+(S.table?1:0)+(S.bed?1:0);
   const campWorks = [
@@ -152,7 +183,7 @@ export function showFinalStatsScreen(kind?){
     <div class="endSect"><h4>Where the days went</h4>
       <div class="row" style="border:none"><span style="color:#d4cebd">${topActs}</span></div>
     </div>`;
-  $('endEpilogue').innerHTML = `<div class="elabel">Six months later</div>` + buildEpilogue(kind).map(p=>`<p>${p}</p>`).join('');
+  $('endEpilogue').innerHTML = `<div class="elabel">Six months later</div>` + (RULES.trueEndings ? sixMonths() : buildEpilogue(kind)).map(p=>`<p>${p}</p>`).join('');
   revealParagraphs('endEpilogue', 320);
   $('endStats').classList.add('hidden');
   $('statsToggleBtn').textContent = 'Show full stats';

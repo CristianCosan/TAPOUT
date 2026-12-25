@@ -6,6 +6,8 @@ import { rand } from './runtime.ts';
 import { endGame } from './endings.ts';
 import { clamp, pick } from './helpers.ts';
 import { hasKit, log, sensitivityMul } from './setup.ts';
+import { RULES } from './rules.ts';
+import { showScene } from './scene.ts';
 import { S } from './state.ts';
 import { afterAction } from './threads.ts';
 import { showModal } from './ui.ts';
@@ -71,6 +73,11 @@ export function beginArcCrisis(){
 }
 export function forcedTapPhoneMoment(){
   if (S.over) return;
+  if (RULES.trueEndings){
+    showScene({ kind: 'scene', id: 'one-button', art: 'phone', lines: [{ text: S.medicalArc ? 'You pick it up. You have put it down so many times that your hand starts to do it again by itself. This time it doesn\'t get that far.' : 'You said it out loud, and you meant it, and the day came. You go and get the phone.' }],
+      choices: [{ label: 'Make the call', onclick: "hideModal(); endGame('tap')" }] });
+    return;
+  }
   showModal(`<h3>The phone. Again.</h3><div class="wsub">There's only one button on the screen this time.</div>
     <button class="mbtn" onclick="hideModal(); endGame('tap')">TAP OUT</button>`);
 }

@@ -5,10 +5,14 @@
 // The bot draws from its own seeded stream, never from the game's, so its choices cannot
 // disturb the parity of the two simulations.
 
-import { actionPanel, createRngState, nextFloat, rationsLeft, restoreRun, setPresenter, snapshotRun, startRun, type RngState, type RuleSet, type Run, type RunCast } from '@tapout/core';
+import { BOOK } from '@tapout/content';
+import { actionPanel, createRngState, nextFloat, rationsLeft, restoreRun, setBook, setPresenter, snapshotRun, startRun, type RngState, type RuleSet, type Run, type RunCast } from '@tapout/core';
 import { loadLegacyGame, plain, resolveRunOptions, type LegacyGame, type LegacyStartOptions } from '../legacy/legacy-game.ts';
 import { modalButtons, parseHandler } from '@tapout/core';
 import { firstDifference, type Divergence } from './parity.ts';
+
+// What the player reads: with v12's rules on, none of it is ever asked for.
+setBook(BOOK);
 
 export interface Decision {
   /** A v12 inline handler, e.g. `actFirewood()` or `hideModal(); resolveCardChoice('heyBear',1)`. */
@@ -29,7 +33,7 @@ export interface LockstepOptions {
   /** Chance per waking decision of considering the sat phone at all. Default: never. */
   tapOutChance?: number;
   /** Called with the state after every solo decision (rc.8's build timeline). */
-  onStep?: (S: any) => void;
+  onStep?: (S: any, click?: string, modal?: string | null) => void;
 }
 
 export interface LockstepResult {
@@ -505,7 +509,7 @@ export function runSolo(start: LegacyStartOptions, options: LockstepOptions, rul
     if (!decision) break;
     decisions++;
     port.click(decision.handler);
-    options.onStep?.(port.run.state);
+    options.onStep?.(port.run.state, decision.handler, port.modal);
     if (options.resumeEvery && decisions % options.resumeEvery === 0) {
       port.run = restoreRun(JSON.parse(JSON.stringify(snapshotRun(port.run))));
     }

@@ -4,6 +4,12 @@ What was decided for you while you were away, what I would change if you say yes
 
 ## Decided for you
 
+- **The counter stops at 1.** When the last of the others goes home, the corner keeps saying 1 until Kerry tells you.
+- **Boat or helicopter** follows the ice: any ice at all and it is the helicopter, for medics, for a call, for a win.
+- **The thermometer:** noon shows the day's high, night is nine degrees under it, dawn is the coldest. The cold does to
+  you what it did before; only the number on the screen changed.
+- **After a raid in the night** you see at once whether the shot helped, on a card, instead of reading it in the morning.
+
 ## Ideas I left alone (say yes and I build them)
 
 - **Sleeping through it.** A player who only sleeps, without food or water, still reaches about day 20 and outlasts

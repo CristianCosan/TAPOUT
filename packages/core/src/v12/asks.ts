@@ -13,6 +13,7 @@ import { applyTagDeltas } from './tags.ts';
 import { tagAxisValue } from './interior.ts';
 import { tickHours } from './threads.ts';
 import { GAME, TUNING } from './tuning.ts';
+import { showScene } from './scene.ts';
 import { showModal } from './ui.ts';
 import { triggerBearDread } from './worry.ts';
 
@@ -29,6 +30,11 @@ export function rollTapDays(){
 // 75% spray and scares bear) 3) shout HEY BEAR, to which the bear runs off" (11 July).
 export function showBearDark(){
   S.stress = clamp(S.stress + 10);
+  if (RULES.outcomeCards){
+    showScene({ kind: 'card', id: 'bearDark', art: 'heyBear', title: 'Nothing there', lines: [{ text: 'You stand outside with the mace up and the dark does nothing at all. No breath, no branch. It was here a second ago. It is still here.' }], choices: [
+      { label: 'Go back in', onclick: "hideModal(); resolveBearDark('in')" }, { label: 'Look around for it', onclick: "hideModal(); resolveBearDark('look')" }, { label: 'Shout HEY BEAR', onclick: "hideModal(); resolveBearDark('shout')" }] });
+    return;
+  }
   showModal(`<h3>Nothing there</h3><div class="wsub">You stand outside with the mace up and the dark does nothing at all. No breath, no branch. It was here a second ago. It is still here.</div>
     <button class="mbtn ghost" onclick="hideModal(); resolveBearDark('in')">Go back in</button>
     <button class="mbtn" onclick="hideModal(); resolveBearDark('look')">Look around for it</button>
