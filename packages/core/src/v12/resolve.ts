@@ -8,6 +8,8 @@ import { clamp, pick } from './helpers.ts';
 import { hasTrait } from './interior.ts';
 import { sensitivityMul } from './setup.ts';
 import { S } from './state.ts';
+import { RULES } from './rules.ts';
+import { TUNING } from './tuning.ts';
 // ============================== v6.2: resolve - the will to stay ==============================
 export function resolveStateOf(v?){
   if (v >= 60) return 'Steady';
@@ -34,10 +36,19 @@ export function resolveDelta(n?, notes?){
     if (notes) notes.push('💭 Something in you has started to crack at the edges. It doesn\'t feel like it\'s going to fully mend, either.');
   }
 }
+/** Routine comforts (camera, music, letters, the post, a calm night) hold the line; past the day's cap they add nothing. */
+export function comfortResolve(n, notes?){
+  if (!RULES.willToStay) return resolveDelta(n, notes);
+  if (S._comfortDay !== S.day){ S._comfortDay = S.day; S._comfortToday = 0; }
+  const room = Math.max(0, TUNING.will.comfortCap - S._comfortToday);
+  const give = Math.min(room, n);
+  S._comfortToday += give;
+  if (give > 0) resolveDelta(give, notes);
+}
 export function maybeGeneratePromise(notes?){
   if (S.promise || S.over) return;
   if (S.resolveState !== 'Wavering' && S.resolveState !== 'Cracking') return;
-  if (rand() > 0.35) return;
+  if (rand() > (RULES.willToStay ? TUNING.will.promiseChance[S.resolveState === 'Cracking' ? 1 : 0] : 0.35)) return;
   const options = [];
   if (S.hadFirstRaid) options.push({key:'marten', text:`If ${S.martenNamed} takes anything else out of my stores, I swear-`, deadline:S.day+2, checkType:'raid'});
   options.push({key:'meatless', text:`If I'm still meatless by day ${S.day+2}, that's it.`, deadline:S.day+2, checkType:'meatless'});

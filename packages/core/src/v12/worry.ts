@@ -9,6 +9,7 @@ import { pushModifier, removeModifier } from './modifiers.ts';
 import { hasKit, sensitivityMul } from './setup.ts';
 import { S } from './state.ts';
 import { TUNING } from './tuning.ts';
+import { siegeEbbs } from './asks.ts';
 // ============================== v7 §3: the worry ledger ==============================
 export function conditionCeiling(){
   let cap = 100;
@@ -68,6 +69,8 @@ export function worryLedgerDailyTick(notes?){
     if (S.iceCache || stored <= 0){
       c.raiderSiege.active = false; c.raiderSiege.stacks = 0;
       notes.push(stored <= 0 ? '🦡 There\'s nothing left for it to come back for. The siege breaks, for what that\'s worth.' : '🦡 The cache finally holds. Whatever\'s been circling camp gives up on it.');
+    } else if (siegeEbbs(notes)){
+      // a quiet night costs nothing
     } else {
       const hit = c.raiderSiege.stacks * 2;
       S.morale = clamp(S.morale - hit*sensitivityMul());

@@ -279,6 +279,315 @@ describe('rc.3 quiet field: you never learn who is left', () => {
   });
 });
 
+describe('last one standing: with every rival gone, he has won', () => {
+  it('v12 counts a call or a medical pull in the gap as a loss; TAP / OUT counts it as the win it is', () => {
+    for (const kind of ['tap', 'med']) {
+      const v12 = start(V12_RULES);
+      Object.assign(v12.state, { day: 22, rivals: 0, tapDays: [] });
+      v12.call('endGame', kind);
+      expect(v12.state.cause).toBe(kind);
+      const ours = start(TAPOUT_RULES);
+      Object.assign(ours.state, { day: 22, rivals: 0, tapDays: [], wonPending: true });
+      ours.call('endGame', kind);
+      expect(ours.state.cause).toBe('win');
+      expect(ours.state.winAtMedCheck).toBe(true);
+    }
+  });
+
+  it('with one rival still out there, a call is still a call', () => {
+    const ours = start(TAPOUT_RULES);
+    Object.assign(ours.state, { day: 22, rivals: 1 });
+    ours.call('endGame', 'tap');
+    expect(ours.state.cause).toBe('tap');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// What Sir asked for in July 2026 and never got (asks.ts), found on 2026-12-24.
+describe('rivalDays: they leave from day 4 on, the last three between day 20 and 30', () => {
+  const days = (rules: Readonly<RuleSet>) => Array.from({ length: 200 }, (_, i) => start(rules, undefined, `rivals-${i}`).state.tapDays as number[]);
+  it('TAP / OUT keeps to the days he named', () => {
+    for (const d of days(TAPOUT_RULES)) {
+      expect(d).toHaveLength(9);
+      expect([...d].sort((a, b) => a - b)).toEqual(d);
+      expect(d[0]).toBeGreaterThanOrEqual(4);
+      expect(d[5]).toBeLessThanOrEqual(19);
+      for (const last of d.slice(6)) { expect(last).toBeGreaterThanOrEqual(20); expect(last).toBeLessThanOrEqual(30); }
+    }
+  });
+  it('v12 lets them go from day 2 and keeps only one past day 20', () => {
+    const all = days(V12_RULES);
+    expect(all.some((d) => d[0]! < 4)).toBe(true);
+    expect(all.every((d) => d[7]! <= 20)).toBe(true);
+  });
+});
+
+describe('bearTree: nothing there, so you choose again', () => {
+  /** Goes out with the mace on fresh seeds until the dark turns out to be empty. */
+  function intoTheDark(from: number): { run: Run; seed: number } {
+    for (let i = from; i < from + 200; i += 1) {
+      const run = start(TAPOUT_RULES, undefined, `dark-${i}`);
+      Object.assign(run.state, { day: 9, smoked: 6 });
+      run.call('resolveCardChoice', 'heyBear', 2);
+      if (modal?.includes('Nothing there')) return { run, seed: i };
+    }
+    throw new Error('the dark was never empty');
+  }
+  it('offers back in, look around, or shout', () => {
+    intoTheDark(0);
+    for (const how of ['in', 'look', 'shout']) expect(modal).toContain(`resolveBearDark('${how}')`);
+  });
+  it('v12 just lets the moment pass', () => {
+    for (let i = 0; i < 60; i += 1) {
+      const run = start(V12_RULES, undefined, `dark-${i}`);
+      Object.assign(run.state, { day: 9, smoked: 6 });
+      run.call('resolveCardChoice', 'heyBear', 2);
+      expect(modal ?? '').not.toContain('Nothing there');
+    }
+  });
+  it('going back in is safe and frightening; looking for it kills about one time in four; shouting never does', () => {
+    let looked = 0, killed = 0, seed = 0;
+    for (let n = 0; n < 240; n += 1) {
+      const found = intoTheDark(seed); seed = found.seed + 1;
+      const how = n % 4 === 0 ? 'in' : n % 4 === 1 ? 'shout' : 'look';
+      found.run.call('resolveBearDark', how);
+      if (how === 'look') { looked += 1; if (found.run.state.over) { killed += 1; expect(found.run.state.cause).toBe('dead'); } }
+      else expect(found.run.state.over).toBe(false);
+      if (how === 'in') expect(found.run.state.conditions.nightFright.active).toBe(true);
+      expect(found.run.state.cardHistory.at(-1).id).toBe('heyBear');
+    }
+    expect(killed / looked).toBeGreaterThan(0.12);
+    expect(killed / looked).toBeLessThan(0.4);
+  });
+});
+
+describe('goodDays: good things show and last too', () => {
+  it('meat three days running puts him on a roll, and an empty day ends it', () => {
+    const run = start(TAPOUT_RULES);
+    for (let d = 0; d < 3; d += 1) { Object.assign(run.state, { hour: 21, hunger: 80, thirst: 80, warmth: 80, health: 95, anyCatchToday: true, hunt: { state: 'none' } }); run.call('actSleep'); if (run.state._nightNotes) run.call('finishNight', run.state._nightNotes); }
+    expect(run.state._meatRun).toBeGreaterThanOrEqual(3);
+    expect(run.state.modifiers.map((m: { id: string }) => m.id)).toContain('onARoll');
+    expect(run.call('rollEnergy')).toBe(6);
+    Object.assign(run.state, { anyCatchToday: false, lastKillDay: 0 });
+    run.call('countMeatDay');
+    run.call('goodDawn', []);
+    expect(run.state.modifiers.map((m: { id: string }) => m.id)).not.toContain('onARoll');
+  });
+  it('walls after a scare ease the nights, for five days', () => {
+    const run = start(TAPOUT_RULES);
+    Object.assign(run.state, { day: 9, structure: 2, stress: 60, morale: 40, bearDreadDay: 6 });
+    const notes: string[] = [];
+    run.call('goodDawn', notes);
+    expect(run.state.modifiers.map((m: { id: string }) => m.id)).toContain('wallsAtLast');
+    expect(run.state.stress).toBeLessThan(50);
+    expect(run.state.morale).toBeGreaterThan(40);
+    expect(notes).toHaveLength(1);
+    run.state.day = 15;
+    run.call('pruneExpiredModifiers');
+    expect(run.state.modifiers.map((m: { id: string }) => m.id)).not.toContain('wallsAtLast');
+  });
+  it('no walls relief when nothing had scared him', () => {
+    const run = start(TAPOUT_RULES);
+    Object.assign(run.state, { day: 9, structure: 2 });
+    run.call('goodDawn', []);
+    expect(run.state.modifiers.map((m: { id: string }) => m.id)).not.toContain('wallsAtLast');
+  });
+});
+
+describe('fearAtDusk: while Night Fright lasts, dusk says so', () => {
+  it('speaks only when he is frightened', () => {
+    const run = start(TAPOUT_RULES);
+    Object.assign(run.state, { day: 8, hour: 21 });
+    run.call('nightCheck');
+    expect(modal).toContain("It's getting dark");
+    expect(modal).not.toContain('duskFear');
+    run.call('triggerBearDread');
+    Object.assign(run.state, { day: 9, stress: 10 });
+    run.call('nightCheck');
+    expect(modal).toContain('duskFear');
+    expect(run.state.stress).toBeGreaterThan(10);
+  });
+});
+
+describe('killSiteGuests: something may be at the kill when you go back', () => {
+  it('bears and wolves send him home, the others can be faced, and meat never goes below nothing', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i += 1) {
+      const run = start(TAPOUT_RULES, undefined, `guest-${i}`);
+      Object.assign(run.state, { day: 8, hour: 14, loc: 'camp', energy: 120, killSite: { species: 'deer', loc: 'woods', meatTotal: 32, meatRemaining: 20, carved: true, day: 7, spawnAbs: 0, predatorEvents: 0 } });
+      modal = null;
+      run.call('haulWalkBack');
+      if (run.state.killSite) expect(run.state.killSite.meatRemaining).toBeGreaterThan(0);
+      const shown = (modal ?? '') as string;
+      if (/grizzly|Four wolves/.test(shown)) { seen.add('sent home'); expect(run.state.loc).toBe('camp'); }
+      else if (/wolverine/.test(shown)) { seen.add('wolverine'); expect(run.state.loc).toBe('woods'); }
+      else if (/marten/.test(shown)) seen.add('marten');
+      else { seen.add('nobody'); expect(run.state.loc).toBe('woods'); }
+    }
+    expect([...seen].sort()).toEqual(['marten', 'nobody', 'sent home', 'wolverine']);
+  });
+});
+
+describe('zeroMorale: two days with nothing left, and he stops mid-day', () => {
+  it('at most once a day, never before the second day, and never in v12', () => {
+    for (const [rules, days, expected] of [[TAPOUT_RULES, 2, true], [TAPOUT_RULES, 1, false], [V12_RULES, 3, false]] as const) {
+      const run = start(rules);
+      Object.assign(run.state, { day: 10, hour: 10, moraleZeroDays: days, smoked: 3, fireH: 4 });
+      let shown = 0;
+      for (let i = 0; i < 60; i += 1) { Object.assign(run.state, { morale: 0, health: 90 }); run.call('afterAction', 'tinder'); if (run.call('showZeroMoment')) shown += 1; }
+      expect(shown).toBe(expected ? 1 : 0);
+    }
+  });
+});
+
+describe('smallAsks', () => {
+  it('he counts what line is left on the first walk to the shore after losing one, once', () => {
+    const run = start(TAPOUT_RULES);
+    Object.assign(run.state, { day: 6, lineStock: 9 });
+    run.call('consumeKitStock', 'line');
+    run.call('travelPopup', 'shore');
+    expect(modal).toMatch(/\b8\b/);
+    run.state.day = 7;
+    run.call('travelPopup', 'shore');
+    expect(modal).not.toMatch(/Line for|8 more/);
+  });
+  it('big tracks never suggest a snare', () => {
+    for (let i = 0; i < 120; i += 1) {
+      const run = start(TAPOUT_RULES, undefined, `tracks-${i}`);
+      run.state.day = 5;
+      run.call('travelPopup', 'woods');
+      expect(modal).not.toContain('setting a snare');
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Troubles that could not end, or never began (2026-12-24).
+describe('toothCure: a cracked tooth can be dealt with', () => {
+  /** Sleeps n nights well fed, answering the tooth card with the given choice. */
+  function nights(rules: Readonly<RuleSet>, n: number, choice: number): { run: Run; asked: number } {
+    const run = start(rules);
+    run.state.chains.tooth = { day: 6, severity: 1 };
+    let asked = 0;
+    for (let i = 0; i < n && !run.state.over; i += 1) {
+      Object.assign(run.state, { day: Math.max(6, run.state.day), hour: 21, hunger: 80, thirst: 80, warmth: 80, health: 95, morale: 90, resolve: 90, nextMedDay: 99, weight: 88, kcal: 0, weather: 'clear', cardsToday: 0 });
+      run.call('actSleep');
+      if (run.state._nightNotes) { run.call('finishNight', run.state._nightNotes); run.state._nightNotes = null; }
+      if (run.state._pendingCard?.id === 'brokenTooth') { asked += 1; run.state._pendingCard = null; run.call('resolveCardChoice', 'brokenTooth', choice); }
+    }
+    return { run, asked };
+  }
+  it('the card always comes, pulling it ends it, and the poultice does too, slower', () => {
+    const pulled = nights(TAPOUT_RULES, 3, 0);
+    expect(pulled.asked).toBe(1);
+    expect(pulled.run.state.chains.tooth).toBeNull();
+    const slow = nights(TAPOUT_RULES, 3, 1);
+    expect(slow.asked).toBe(1);
+    expect(slow.run.state.chains.tooth).not.toBeNull();
+    expect(nights(TAPOUT_RULES, 9, 1).run.state.chains.tooth).toBeNull();
+  });
+  it('left alone it stays, and he is asked again', () => {
+    const left = nights(TAPOUT_RULES, 9, 2);
+    expect(left.run.state.chains.tooth?.severity).toBe(4);
+    expect(left.asked).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('slipByHour: the risk of a fall goes by the time spent, not by the click', () => {
+  it('two minutes at a snare is not a morning in the rain', () => {
+    const falls = (rules: Readonly<RuleSet>, h: number) => {
+      const run = start(rules); let n = 0;
+      for (let i = 0; i < 4000; i += 1) { Object.assign(run.state, { weather: 'rain', injury: null, wet: 0, warmth: 80 }); run.call('maybeSlip', false, h); if (run.state.injury || run.state.wet === 100) n += 1; }
+      return n / 4000;
+    };
+    expect(falls(V12_RULES, 1 / 30)).toBeGreaterThan(0.07);
+    expect(falls(TAPOUT_RULES, 1 / 30)).toBeLessThan(0.02);
+    expect(falls(TAPOUT_RULES, 1)).toBeGreaterThan(0.07);
+  });
+});
+
+describe('coldFromRain: hours in the rain can mean a cold', () => {
+  it('starts some of the time, lasts four or five days, costs energy but does not double every job', () => {
+    let caught = 0;
+    for (let i = 0; i < 80; i += 1) {
+      const run = start(TAPOUT_RULES, undefined, `cold-${i}`);
+      Object.assign(run.state, { day: 9, soakedThrough: true, maxEnergy: 110 });
+      run.call('noteWetDay');
+      run.state.soakedThrough = false; run.state.wet = 0;
+      run.call('wetNight', []);
+      if (!run.state.conditions.aCold.active) { expect(run.state.maxEnergy).toBe(110); continue; }
+      caught += 1;
+      expect(run.state.conditions.aCold.daysLeft).toBeGreaterThanOrEqual(4);
+      expect(run.state.conditions.aCold.daysLeft).toBeLessThanOrEqual(5);
+      expect(run.state.maxEnergy).toBe(100);
+      expect(run.call('shiveringActive')).toBe(false);
+      expect(run.state.modifiers.map((m: { id: string }) => m.id)).toContain('aCold');
+    }
+    expect(caught).toBeGreaterThan(3);
+    expect(caught).toBeLessThan(28);
+  });
+  it('a dry day never does', () => {
+    const run = start(TAPOUT_RULES);
+    run.call('noteWetDay'); run.call('wetNight', []);
+    expect(run.state.conditions.aCold.active).toBe(false);
+  });
+});
+
+describe('gearWears: boots give out inside a run, and can always be mended', () => {
+  it('without hide, a strip of tarp and snare wire will do', () => {
+    const run = start(TAPOUT_RULES);
+    Object.assign(run.state, { day: 14, hour: 9, hide: 0, wireStock: 12, energy: 90 });
+    run.call('actBootFailure');
+    run.call('actRepairBoots');
+    expect(run.state.chains.boot).toBeNull();
+    expect(run.state.gear.boots).toBe(60);
+    expect(run.state.wireStock).toBe(9);
+    const v12 = start(V12_RULES);
+    Object.assign(v12.state, { day: 14, hour: 9, hide: 0, wireStock: 12, energy: 90 });
+    v12.call('actBootFailure'); v12.call('actRepairBoots');
+    expect(v12.state.chains.boot).not.toBeNull();
+  });
+});
+
+describe('siegeEnds and rotNeedsReal: worries he can end', () => {
+  const ledger = (run: Run) => { const notes: string[] = []; run.call('worryLedgerDailyTick', notes); return notes.join(' '); };
+  it('a quiet night costs nothing, quiet nights end the siege, a finished cache ends it at once', () => {
+    const run = start(TAPOUT_RULES);
+    Object.assign(run.state, { day: 9, morale: 60, smoked: 6, _lastRaidDay: 8 });
+    Object.assign(run.state.conditions.raiderSiege, { active: true, stacks: 2 });
+    expect(ledger(run)).toContain('Raider Siege');
+    run.state.day = 10; run.state.morale = 60;
+    ledger(run);
+    expect(run.state.morale).toBe(60);
+    expect(run.state.conditions.raiderSiege.active).toBe(true);
+    run.state.day = 11;
+    ledger(run);
+    expect(run.state.conditions.raiderSiege.active).toBe(false);
+    const cached = start(TAPOUT_RULES);
+    Object.assign(cached.state, { day: 10, smoked: 6, _lastRaidDay: 8, cacheTier: 3 });
+    Object.assign(cached.state.conditions.raiderSiege, { active: true, stacks: 3 });
+    ledger(cached);
+    expect(cached.state.conditions.raiderSiege.active).toBe(false);
+  });
+  it('v12 goes on charging for it, raid or no raid', () => {
+    const run = start(V12_RULES);
+    Object.assign(run.state, { day: 10, morale: 60, smoked: 6 });
+    Object.assign(run.state.conditions.raiderSiege, { active: true, stacks: 2 });
+    ledger(run);
+    expect(run.state.morale).toBeLessThan(60);
+    expect(run.state.conditions.raiderSiege.active).toBe(true);
+  });
+  it('a scrap is not a rot streak; four meat in a day counts', () => {
+    const run = start(TAPOUT_RULES);
+    run.state.day = 9;
+    run.call('spoilageSting');
+    run.state.wasteDiscardToday = 1; run.call('countWaste');
+    expect(run.state.spoilageDays).toHaveLength(0);
+    run.state.wasteDiscardToday = 4; run.call('countWaste');
+    expect(run.state.spoilageDays).toEqual([8]);
+  });
+});
+
 describe('rc.3 soak time: a set trap catches nothing for half a day', () => {
   it('v12 can check a snare the moment it is set; TAP / OUT says too soon', () => {
     for (const rules of [V12_RULES, TAPOUT_RULES]) {
@@ -459,7 +768,8 @@ describe('rc.5 stove', () => {
   it('keeps a banked fire going longer through the night', () => {
     const night = (stove: boolean) => {
       const run = start(TAPOUT_RULES);
-      Object.assign(run.state, { loc: 'camp', hour: 21, fireH: 6, structure: 2, stove });
+      // A cold night: with warmBalance a mild one is warm enough either way.
+      Object.assign(run.state, { loc: 'camp', day: 16, hour: 21, fireH: 6, structure: 2, stove, weather: 'cold' });
       run.state.stock.firewood = 0;
       run.call('actSleep');
       return run.state.warmth as number;

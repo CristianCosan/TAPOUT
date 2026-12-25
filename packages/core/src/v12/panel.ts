@@ -784,7 +784,7 @@ function panelPass(){
     $('a-rack-name').textContent = S.rackTier===0 ? '🪵 Smoking rack' : '🪵 Cover the rack';
     const ok = (!c.wood||S.stock.wood>=c.wood) && (!c.rocks||S.stock.rocks>=c.rocks);
     const missing = [c.wood?c.wood+' logs':null, c.rocks?c.rocks+' rocks':null].filter(Boolean).join(' + ');
-    r = builtToday('rack') ? [false,'worked on today - it needs a night to settle'] : gate(c.e,c.h, ok, `need ${missing}`, `−{c}⚡ · ${durTxt(c.h)} · ${missing}`, 'oh');
+    r = builtToday('rack') ? [false,'worked on today - it needs a night to settle'] : gate(c.e,c.h, ok, `need ${missing}`, `−{c}⚡ · ${durTxt(c.h)} · ${missing}${RULES.smallAsks ? ` · smokes ${RACK_CAP[S.rackTier+1]} at a time` : ''}`, 'oh');
   }
   setBtn('a-rack', r[0], r[1]);
   $('a-hugeRack').classList.toggle('hidden', S.rackTier < 1 || S.hugeRack);
@@ -820,7 +820,7 @@ function panelPass(){
   r = (hasKit('axe') && S.chains.axeHandle) ? gate(10,hoursFor('haftAxe'), S.stock.wood>=2, 'need 2 logs', `−{c}⚡ · ${durTxt(hoursFor('haftAxe'))} · 2 logs`,'h') : [false,'-'];
   setBtn('a-haftAxe', r[0], r[1]);
   $('a-repairBoots').classList.toggle('hidden', !S.chains.boot);
-  r = S.chains.boot ? gate(10,hoursFor('haftAxe'), S.hide>=2, `need 2 hide (have ${S.hide})`, `−{c}⚡ · ${durTxt(hoursFor('haftAxe'))} · 2 hide`,'h') /* the repair takes the haft's time (realTimes), so the button says so */ : [false,'-'];
+  r = S.chains.boot ? gate(10,hoursFor('haftAxe'), S.hide>=2 || (RULES.gearWears && S.wireStock>=TUNING.asks.bootWire), RULES.gearWears ? `need 2 hide, or ${TUNING.asks.bootWire} snare wire` : `need 2 hide (have ${S.hide})`, `−{c}⚡ · ${durTxt(hoursFor('haftAxe'))} · ${RULES.gearWears && S.hide<2 ? `${TUNING.asks.bootWire} snare wire and a strip of tarp` : '2 hide'}`,'h') /* the repair takes the haft's time (realTimes), so the button says so */ : [false,'-'];
   setBtn('a-repairBoots', r[0], r[1]);
   $('a-patchRoof').classList.toggle('hidden', !S.chains.roof);
   r = S.chains.roof ? gate(10,1.5, S.stock.wood>=3 && S.stock.moss>=3, 'need 3 logs + 3 moss', `−{c}⚡ · ${durTxt(1.5)} · 3 logs + 3 moss`,'oh') : [false,'-'];

@@ -11,6 +11,7 @@ import { lateBuilt } from './late.ts';
 import { RULES } from './rules.ts';
 import { levelTempC } from './level.ts';
 import { nightEnergyMul } from './nights.ts';
+import { wearing } from './gear.ts';
 // ============================== time, cost & injury engine ==============================
 // v12 §6.1: ankle-specific multiplier table replaces the old blanket 1.5x - travel/wood are hammered
 // (x3.5), most physical work is heavily taxed (x3.0), cooking/boiling stay near-normal (x1.1).
@@ -26,7 +27,8 @@ export function ankleMul(tags?){
 // v12 §4.1: Shivering - any cold/wet tag active multiplies time 1.5x and energy 2x, stacking
 // multiplicatively with the ankle table above.
 export function shiveringActive(){
-  return !!(S.soakedThrough || (S.conditions.aCold && S.conditions.aCold.active) || S.wet > 70);
+  // coldFromRain: a cold takes energy and warmth, not half of every job for five days.
+  return !!(S.soakedThrough || (!RULES.coldFromRain && S.conditions.aCold && S.conditions.aCold.active) || S.wet > 70);
 }
 export function eCost(base?, tags=''){
   let v = base;
@@ -94,3 +96,19 @@ export function healthCeiling(){
   return clamp(100 - kgLost*1.0 - isolationToll, 30, 100);
 }
 
+
+/** Proposed 2026-12-23 (warmBalance): where warmth settles right now. */
+export function warmthLevel(outdoor: boolean, fire: boolean, night?: boolean){
+  const W = TUNING.warm, t = ambientTempC(night);
+  const gale = S.weather === 'storm' ? W.gale * 2 : S.weather === 'rain' || S.weather === 'snow' ? W.gale : 0;
+  let v;
+  if (outdoor) v = W.outBase + t * W.outPerDegree - gale + (wearing('jacket') ? W.jacket : 0);
+  else {
+    const walls = S.dugout ? W.dugout : S.structure * W.perTier;
+    v = W.base + t * W.perDegree + (fire ? W.fire + (S.stove ? W.stove : 0) + (lateBuilt('reflector') ? 4 : 0) : 0) + walls + S.insulation * W.perInsulation
+      + (S.bed ? W.bed : 0) + (hasKit('tarp') ? W.tarp : 0) + (hasKit('bag') ? 0 : W.noBag) + (lateBuilt('snowWall') ? 4 : 0) - gale * (1 - Math.min(1, walls / 24));
+  }
+  v -= S.wet * W.wet + (RULES.coldFromRain && S.conditions.aCold.active ? TUNING.asks.coldWarmth : 0);
+  return clamp(v, 0, S.soakedThrough ? TUNING.exposure.soakedWarmthCap : 100);
+}
+export function settleWarmth(from: number, level: number, h: number, k: number){ return clamp(level + (from - level) * Math.exp(-k * h)); }

@@ -9,7 +9,7 @@ import { homeConfess, homeSit } from './home.ts';
 import { hasTrait } from './interior.ts';
 import { applyPoulticeDose, triggerMedicalArc } from './medical.ts';
 import { takeSmoked } from './person.ts';
-import { resolveDelta } from './resolve.ts';
+import { comfortResolve, resolveDelta } from './resolve.ts';
 import { hasKit, log, registerWasteDiscard, waterCap } from './setup.ts';
 import { RULES, say } from './rules.ts';
 import { iceGamble, iceSlow } from './ice.ts';
@@ -299,12 +299,14 @@ export function actBootFailure(){
   afterAction('bootfail');
 }
 export function actRepairBoots(){
-  if (!S.chains.boot || S.hide<2) return;
+  // gearWears: no hide yet? A strip off the tarp, stitched on with snare wire, holds for a while.
+  const strip = RULES.gearWears && S.hide < 2;
+  if (!S.chains.boot || (strip ? S.wireStock < TUNING.asks.bootWire : S.hide<2)) return;
   if (!spend(10,hoursFor('haftAxe'),false,'hw')) return;
-  S.hide -= 2;
-  S.gear.boots = 100;
+  if (strip) S.wireStock -= TUNING.asks.bootWire; else S.hide -= 2;
+  S.gear.boots = strip ? TUNING.asks.bootWireLasts : 100;
   S.chains.boot = null;
-  log('You lash a hide patch around the sole. Solid enough to last.', 'good');
+  log(strip ? 'You stitch a strip of tarp over the sole with snare wire. It is ugly and it holds.' : 'You lash a hide patch around the sole. Solid enough to last.', 'good');
   afterAction('repairboots');
 }
 export function actSharpenAxe(){
@@ -501,7 +503,7 @@ export function actMusic(){
   if (!S.instrument || S.playedToday) return;
   if (!spend(4,0.5,false)) return;
   S.morale = clamp(S.morale + 8); S.stress = clamp(S.stress - 10); S.playedToday = true;
-  resolveDelta(3);
+  comfortResolve(3);
   S.tot.music++;
   log('You play until your fingers are cold - old songs, half-remembered. The dark feels smaller. +morale, −stress', 'good');
   afterAction('music');
@@ -537,7 +539,7 @@ export function actConfess(){
   S.confessionals.push({day:S.day, text});
   const dm = 3 + Math.floor(rand()*4);
   S.morale = clamp(S.morale + dm); S.stress = clamp(S.stress - 5);
-  resolveDelta(hasTrait('haunted') ? 6 : 3);
+  comfortResolve(hasTrait('haunted') ? 6 : 3);
   log(`🎥 "${text}" (+${dm} morale, −5 stress)`, 'good');
   afterAction('confess');
 }
@@ -547,7 +549,7 @@ export function actTreeMark(){
   S.treeMarkedToday = true;
   S.treeMarkStreak = (S.treeMarkStreak||0) + 1;
   S.lastTreeMarkDay = S.day;
-  resolveDelta(hasTrait('spiritual') ? 2 : 1);
+  comfortResolve(hasTrait('spiritual') ? 2 : 1);
   log(`You cut day ${S.day} into the post by the fire. Small thing. Feels like something, still.`, 'good');
   afterAction('treemark');
 }

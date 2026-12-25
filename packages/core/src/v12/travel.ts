@@ -4,6 +4,7 @@
 
 import { RULES } from './rules.ts';
 import { rand } from './runtime.ts';
+import { stockCountLine } from './asks.ts';
 import { actBootFailure, unloadOnArrival } from './camp.ts';
 import { maybeMartenVignette } from './cards.ts';
 import { meatCount } from './food.ts';
@@ -35,6 +36,8 @@ export function travelPopup(loc?){
     lines.push(...S.pendingLocNews[loc]);
     S.pendingLocNews[loc] = [];
   }
+  const count = stockCountLine(loc);
+  if (count) lines.push(count);
   if (loc === 'woods'){
     const staleSnares = S.snareList.filter(sn => (S.day - sn.lastCheck) >= 2).length;
     if (staleSnares > 0) lines.push(`🪤 ${staleSnares} snare${staleSnares>1?'s':''} out here ${staleSnares>1?"haven't":"hasn't"} been checked in a while.`);
@@ -70,7 +73,7 @@ export function travelPopup(loc?){
     const animal = pick(['deer','moose','something big - hard to tell']);
     const dir = pick(['toward the ridge','along the creek','up past the old burn','toward the beaver meadow','down the shoreline']);
     S.hunt = {state:'tracks', day:S.day, species:''};
-    lines.push(`🐾 Fresh tracks - ${animal}, heading ${dir}. Worth following, or setting a snare that way.`);
+    lines.push(`🐾 Fresh tracks - ${animal}, heading ${dir}. ${RULES.smallAsks ? 'Worth following.' : 'Worth following, or setting a snare that way.'}`);
   }
   if ((loc === 'woods' || loc === 'shore') && S.hunt.state === 'none' && hasKit('bow')){
     if (loc === 'shore' && rand() < 0.12){
@@ -133,7 +136,7 @@ export function goTo(loc?){
     S.stress = clamp(S.stress + 4);
     log('You stumble on uneven ground and swear under your breath. Nothing serious, but it rattles you. +stress', 'bad');
   }
-  S.gear.boots = Math.max(0, S.gear.boots - 0.6);
+  S.gear.boots = Math.max(0, S.gear.boots - (RULES.gearWears ? TUNING.asks.bootWear : 0.6));
   if (S.gear.boots <= 0 && !S.chains.boot) actBootFailure();
   else if (S.chains.boot){
     S.warmth = clamp(S.warmth - 4);

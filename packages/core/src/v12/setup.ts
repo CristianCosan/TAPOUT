@@ -3,6 +3,8 @@
 // calls routed through ./ui.ts. Parity with the original is enforced by tests.
 
 import { rand } from './runtime.ts';
+import { rollTapDays } from './asks.ts';
+import { RULES } from './rules.ts';
 import { clamp, hh, pick, shuffle } from './helpers.ts';
 import { recLog } from './recorder.ts';
 import { S, setS } from './state.ts';
@@ -84,10 +86,12 @@ export function newGame(backstory?, startWeight?, name?, height?, sex?, kit?){
   height = height || 178; sex = sex || 'man';
   name = (name && name.trim()) ? name.trim().slice(0,16) : 'Jack';
   kit = kit || new Set(KIT_POOL.filter(k=>k.std).map(k=>k.id));
-  const tapDays = [];
+  const tapDays = RULES.rivalDays ? rollTapDays() : [];
   // compression: rival schedule halved alongside RUN_SCALE (was 4-40ish at scale 56)
-  for (let i=0;i<8;i++) tapDays.push(2 + Math.floor(rand()*19));
-  tapDays.push(21 + Math.floor(rand()*10));
+  if (!RULES.rivalDays){
+    for (let i=0;i<8;i++) tapDays.push(2 + Math.floor(rand()*19));
+    tapDays.push(21 + Math.floor(rand()*10));
+  }
   tapDays.sort((a,b)=>a-b);
   const spots = makeSpots();
   setS({
@@ -202,6 +206,15 @@ export function consumeKitStock(kind?){
   else { S.lineStock = Math.max(0, S.lineStock - 1); S._kitCountPending = S._kitCountPending || {}; S._kitCountPending.line = true; }
 }
 export function registerEmptyCheck(){
+  if (RULES.emptyByDay){
+    // The caller has just taken 1 morale and added 1 stress. Give it back past the day's cap.
+    // The cap is 3, and only days with no catch at all raise it, one each, up to emptyCap.
+    if (S._emptyDay !== S.day){ S._emptyDay = S.day; S._emptyToday = 0; }
+    S._emptyToday++;
+    const cap = Math.min(TUNING.asks.emptyCap, 3 + (S.zeroCatchDayStreak||0));
+    if (S._emptyToday > cap){ S.morale = clamp(S.morale + 1); S.stress = clamp(S.stress - 1); }
+    return;
+  }
   S.emptyCheckStreak = (S.emptyCheckStreak||0) + 1;
   if (S.emptyCheckStreak > 1){
     const extra = S.emptyCheckStreak - 1;

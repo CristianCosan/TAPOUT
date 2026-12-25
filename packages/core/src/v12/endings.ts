@@ -90,6 +90,9 @@ export const CAUSES: any = {
   tap: ['TAPPED OUT', '"I\'m done. Come get me." No shame in it - most people don\'t last a week out here.'],
 };
 export function endGame(kind?){
+  // Last one standing wins. With the ninth rival gone the game used to run on for up to three days, and a call or a
+  // medical pull in that gap counted as a loss. Now either one brings the boat with Kerry in it.
+  if (RULES.lastOneStanding && S.rivals <= 0 && (kind === 'tap' || kind === 'med')){ S.winAtMedCheck = true; kind = 'win'; }
   S.over = true; S.cause = kind;
   hideModal();
   startEndingSequence(kind);

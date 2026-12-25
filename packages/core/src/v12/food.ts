@@ -3,6 +3,7 @@
 // calls routed through ./ui.ts. Parity with the original is enforced by tests.
 
 import { markSetback } from './director.ts';
+import { RULES } from './rules.ts';
 import { clamp, nowAbs } from './helpers.ts';
 import { sensitivityMul } from './setup.ts';
 import { S } from './state.ts';
@@ -37,5 +38,5 @@ export function cookedMealSpoiled(){ return !!S.cookedMeal && (nowAbs() - S.cook
 export function discardSpoiledMeat(){ if (S.meatQ.length){ const n=S.meatQ[0].n; S.meatQ.shift(); return n; } return 0; }
 export function discardSpoiledBerries(){ if (S.berryQ.length){ const n=S.berryQ[0].n; S.berryQ.shift(); return n; } return 0; }
 export function makeSick(days?){ S.sickDays = Math.max(S.sickDays, days); S.tot.sick++; if (S && S.day) markSetback(); }
-export function spoilageSting(){ S.morale = clamp(S.morale - 3); S.stress = clamp(S.stress + 6*sensitivityMul()); S.tot.spoilage = (S.tot.spoilage||0) + 1; S.spoilageDays.push(S.day); S.lastSpoilageDay = S.day; }
+export function spoilageSting(){ S.morale = clamp(S.morale - 3); S.stress = clamp(S.stress + 6*sensitivityMul()); S.tot.spoilage = (S.tot.spoilage||0) + 1; if (!RULES.rotNeedsReal){ S.spoilageDays.push(S.day); S.lastSpoilageDay = S.day; } }
 

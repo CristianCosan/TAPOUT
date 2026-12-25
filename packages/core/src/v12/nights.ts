@@ -1,6 +1,7 @@
 // Sir 2026-11-20 (sirNights). Not in v12: with the flag off every function here is a no-op.
 // When it starts to get dark a card says that being up at night costs more energy; it costs more each hour;
 // at midnight you drag yourself back to the shelter and sleep, and wake more tired; every morning starts at dawn.
+import { duskFear, showZeroMoment } from './asks.ts';
 import { duskHour } from './helpers.ts';
 import { RULES } from './rules.ts';
 import { S } from './state.ts';
@@ -24,9 +25,11 @@ export function nightCheck(){
     showModal(`<h3>Lights out</h3><div class="wsub" id="draggedText">With the last bits of energy you drag your tired body back to the shelter and fall asleep.</div><button class="mbtn" onclick="hideModal(); forcedSleep()">Sleep</button>`);
     return true;
   }
+  if (showZeroMoment()) return true;
   if (S.hour >= darkHour() && S.darkNoticeDay !== S.day){
     S.darkNoticeDay = S.day;
-    showModal(`<h3>It's getting dark</h3><div class="wsub">From now on, being up costs more energy, and more the later it gets. At midnight your body decides for you.</div><button class="mbtn" onclick="hideModal()">Okay</button>`);
+    const fear = duskFear();
+    showModal(`<h3>It's getting dark</h3>${fear ? `<div class="wsub" id="duskFear">${fear}</div>` : ''}<div class="wsub">From now on, being up costs more energy, and more the later it gets. At midnight your body decides for you.</div><button class="mbtn" onclick="hideModal()">Okay</button>`);
     return true;
   }
   return false;

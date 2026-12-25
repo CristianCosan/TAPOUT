@@ -3,13 +3,14 @@
 // calls routed through ./ui.ts. Parity with the original is enforced by tests.
 
 import { rand } from './runtime.ts';
+import { countMeatDay, countWaste, goodDawn, noteWetDay, rollEnergy, toothMends, wetNight } from './asks.ts';
 import { levelDawn } from './level.ts';
 import { nightMorning } from './nights.ts';
 import { checkAnkleSalvage } from './breakSequence.ts';
 import { breakdownDailyTick, checkVowDeadline } from './breakdown.ts';
 import { activeChainCount, teethTierForStreak } from './camp.ts';
 import { cardSchedulerTick } from './cards.ts';
-import { healthCeiling, phaseOf, warmthDrainRate, weightLossPct } from './cost.ts';
+import { healthCeiling, phaseOf, settleWarmth, warmthDrainRate, warmthLevel, weightLossPct } from './cost.ts';
 import { directorTick, markSetback } from './director.ts';
 import { endGame, showNightModal } from './endings.ts';
 import { addBerries, makeSick, meatCount, takeMeat } from './food.ts';
@@ -20,7 +21,7 @@ import { pruneExpiredModifiers } from './modifiers.ts';
 import { homeCardTick, homeThreadTick } from './home.ts';
 import { crowNamingTick, jayDailyTick, maybeCallbackLine, maybeWriteLetter, smokedCount, takeSmoked } from './person.ts';
 import { recordDailySnapshot } from './recorder.ts';
-import { checkBreakingPoint, checkPromise, maybeGeneratePromise, resolveDelta } from './resolve.ts';
+import { checkBreakingPoint, checkPromise, maybeGeneratePromise, comfortResolve, resolveDelta } from './resolve.ts';
 import { computeBMI, hasKit, log, rollPredatorNext, rollWeather, sensitivityMul, tempFor } from './setup.ts';
 import { RULES, say } from './rules.ts';
 import { lateBuilt, lateTick } from './late.ts';
@@ -77,7 +78,9 @@ export function actSleep(early?){
   S.thirst = clamp(S.thirst - TUNING.depletion.thirstPerHourNight*nightH);
   { const sleepBurn = (S.winter ? 70*1.15 : 70) * nightH; S.kcal -= sleepBurn; S.kcalBurn += sleepBurn; }
   let stokeWakeUsed = false;
+  const warm0 = S.warmth;
   const hadFireAtStart = S.fireH > 0;
+  const fireHours0 = S.fireH;
   const stove = RULES.stove && S.stove && !notAtCamp;
   const burn = stove ? STOVE.nightFireMul : 1;
   if (!notAtCamp && S.fireH > 0){
@@ -97,6 +100,13 @@ export function actSleep(early?){
     S.wet = clamp(S.wet - 1.5*nightH);
     const dr = warmthDrainRate(false, true) * 0.55;
     S.warmth = clamp(S.warmth - dr*nightH);
+  }
+  if (RULES.warmBalance){
+    const W = TUNING.warm, lit = notAtCamp ? 0 : Math.min(fireHours0 / burn, nightH);
+    let v = warm0;
+    if (lit > 0) v = settleWarmth(v, warmthLevel(false, true, true), lit, W.byFire);
+    if (nightH > lit) v = settleWarmth(v, warmthLevel(notAtCamp, false, true), nightH - lit, W.asleep * (stove ? STOVE.nightDrainMul : 1));
+    S.warmth = v;
   }
   if (phaseOf()==='P3' && hadFireAtStart && S.fireH<=0 && S.stock.firewood>=1 && rand()<0.6){
     stokeWakeUsed = true;
@@ -158,6 +168,16 @@ export function actSleep(early?){
     }
   }
 
+  if (RULES.willToStay){
+    const W = TUNING.will; let d = 0;
+    for (const [at, loss] of W.moraleBands) if (S.morale < at){ d += loss; break; }
+    if (S.hunger <= W.hungerAt) d += W.hungerEmpty;
+    if (S.warmth <= W.coldAt) d += W.coldEmpty;
+    if (S.stress > W.stressAt) d += W.stressHigh;
+    if (S.day >= W.aloneFromDay) d += W.alone + W.aloneGrows * (S.day - W.aloneFromDay) + (S.winter ? W.winterAlone : 0);
+    if (S.resolve > W.restLine) d += W.restPull;
+    if (d > 0) resolveDelta(-Math.round(d), notes);
+  }
   const activeDreadCount = ['bearDread','raiderSiege','rotStreak','wetBedding','coldSnap'].filter(k => S.conditions[k].active).length;
   if (activeDreadCount > 0) resolveDelta(-activeDreadCount * TUNING.resolve.dreadDrainPerCondition, notes);
 
@@ -328,6 +348,7 @@ export function applyRaid(steal?, raiderName?, notes?){
   if (remaining>0){ const fromSmoked = takeSmoked(Math.min(remaining, S.smoked)).got; remaining -= fromSmoked; }
   const taken = steal - remaining;
   S.stress = clamp(S.stress + 8); S.morale = clamp(S.morale - 4);
+  if (RULES.siegeEnds) S._lastRaidDay = S.day;
   S.conditions.raiderSiege.active = true;
   S.conditions.raiderSiege.stacks = Math.min(3, S.conditions.raiderSiege.stacks + 1);
   S.tot.raids++; S.confessPrompt = true; markSetback();
@@ -406,14 +427,17 @@ export function finishNight(notes?){
   S.mealsToday = 0; S.darkLogged = false; S.playedToday = false; S.restsToday = 0; S.confessedToday = false; S.sitsToday = 0;
   S.treeMarkedToday = false; S.washedToday = false;
   S.energyDebt = 0; S.kcalIntake = 0; S.kcalBurn = 0;
+  noteWetDay();
   S.exposureToday = 0;
   S.cardsToday = 0; S.breakdownEventsToday = 0;
   let lateRiseH = 0, lateRiseWhy = '';
   if (S.day > 4){ // compression: arrival grace halved
-    if (intakeRatio < 0.6 || debtAtDawn >= 4){
+    const lateOk = !RULES.rareLateRise || ((S.day - (S._lastLateRise ?? -99)) >= TUNING.asks.lateEvery && (debtAtDawn >= 4 || intakeRatio < 0.2));
+    if (lateOk && (intakeRatio < 0.6 || debtAtDawn >= 4)){
+      if (RULES.rareLateRise) S._lastLateRise = S.day;
       lateRiseH = clamp(debtAtDawn > 0 ? Math.round(debtAtDawn/2) : 2, 2, 3);
       lateRiseWhy = debtAtDawn >= 4 ? 'Yesterday took more than you had.' : 'You didn\'t take in enough yesterday to cover what the day cost you.';
-    } else if (rand() < 0.05){
+    } else if (rand() < (RULES.rareLateRise ? TUNING.asks.lateChance : 0.05)){
       lateRiseH = 1 + Math.floor(rand()*2);
       lateRiseWhy = 'Some mornings the body just refuses to get moving.';
     }
@@ -437,6 +461,7 @@ export function finishNight(notes?){
     notes.push('🤢 That bad water finally catches up with you. Your gut turns, and it isn\'t letting go soon.');
   }
 
+  countMeatDay();
   if (S.anyCatchToday) S.zeroCatchDayStreak = 0; else S.zeroCatchDayStreak = (S.zeroCatchDayStreak||0) + 1;
   S.anyCatchToday = false;
   if (S.lastKillDay !== S.day - 1 && S.lastKillDay !== S.day) S.noSignStreak = (S.noSignStreak||0) + 1; else S.noSignStreak = 0;
@@ -483,6 +508,7 @@ export function finishNight(notes?){
     }
   }
 
+  countWaste();
   if ((S.wasteDiscardToday||0) > TUNING.food.wasteEventThreshold){
     S.stress = clamp(S.stress + 12); S.morale = clamp(S.morale - 8);
     notes.push(`🗑 ${S.wasteDiscardToday} pounds of food gone bad and tossed in one day. That's real work, wasted, and it sits like a gut-punch.`);
@@ -500,7 +526,7 @@ export function finishNight(notes?){
     else if (weightLossPct() >= 0.13 && S.day % 4 !== 1) notes.push(`⚖️ ${S.weight.toFixed(1)}kg now, down from ${S.startWeight}kg (BMI ${bmi.toFixed(1)}). The mirror in the stream is not being kind.`);
   }
 
-  S.maxEnergy = computeMaxEnergy();
+  S.maxEnergy = computeMaxEnergy() + rollEnergy();
   if (debtAtDawn > 0){
     S.maxEnergy = Math.max(20, S.maxEnergy - debtAtDawn);
     notes.push(`🔋 Yesterday's borrowed energy (${roundDisplay(debtAtDawn)}) comes due - max energy trimmed to ${roundDisplay(S.maxEnergy)} today.`);
@@ -622,7 +648,7 @@ export function finishNight(notes?){
     S.warmth = clamp(S.warmth - 8);
     notes.push('💧 Water dripping through the torn roof kept you damp and cold most of the night.');
   }
-  if (S.chains.tooth){
+  if (S.chains.tooth && !toothMends(notes)){
     S.chains.tooth.severity = Math.min(4, S.chains.tooth.severity + 1);
     const sev = S.chains.tooth.severity;
     S.morale = clamp(S.morale - 2*sev);
@@ -710,11 +736,13 @@ export function finishNight(notes?){
   S.health = Math.min(S.health, healthCeiling());
 
   const stableTonight = S.hunger > 50 && S.thirst > 50 && S.warmth > 40 && S.sickDays === 0 && !S.predatorNearby;
-  if (stableTonight){ S.stableDayStreak = (S.stableDayStreak||0) + 1; if (S.stableDayStreak >= 2) resolveDelta(2); }
+  if (stableTonight){ S.stableDayStreak = (S.stableDayStreak||0) + 1; if (S.stableDayStreak >= 2) comfortResolve(2); }
   else S.stableDayStreak = 0;
 
   worryLedgerDailyTick(notes);
   pruneExpiredModifiers();
+  goodDawn(notes);
+  wetNight(notes);
   if (S.conditions.coldSnap.active) S.maxEnergy = Math.max(20, S.maxEnergy - 1);
   maybeCallbackLine(notes);
   jayDailyTick(notes);

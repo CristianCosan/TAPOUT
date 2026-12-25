@@ -7,7 +7,7 @@
 import { clamp, pick } from './helpers.ts';
 import type { CallHome, HomeLetters, HomeState, HomeThread } from './home.ts';
 import { gate, type PanelEntry } from './panel.ts';
-import { resolveDelta } from './resolve.ts';
+import { comfortResolve, resolveDelta } from './resolve.ts';
 import { RULES } from './rules.ts';
 import { log } from './setup.ts';
 import { S } from './state.ts';
@@ -71,13 +71,13 @@ export function actWriteLetter(to?: string) {
     const home = S.home as HomeState | undefined;
     text = home && home.stage >= 1 ? w.parents.worried : w.parents.plain;
     if (home) home.pressure = clamp(home.pressure - w.parentsRelief);
-    resolveDelta(2, notes);
+    comfortResolve(2, notes);
     S.letters.push({ day: S.day, trigger: 'toParents', text, written: true });
     log(`${heading(w, 'Mum and Dad')}<span class="equote">"${text}"</span>`, 'good');
   } else {
     text = partnerLine(w);
     S.morale = clamp(S.morale + 3);
-    resolveDelta(2, notes);
+    comfortResolve(2, notes);
     S.letters.push({ day: S.day, trigger: 'toPartner', text, written: true });
     log(`${heading(w, S.cast.partner)}<span class="equote">"${text}"</span> (+3 morale)`, 'good');
   }

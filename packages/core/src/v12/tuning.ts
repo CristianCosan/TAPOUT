@@ -62,6 +62,31 @@ export const TUNING: any = {
   resolve: {
     dreadDrainPerCondition: 0.28,
   },
+  // Proposed 2026-12-23 (warmBalance): the level warmth settles at, and how fast it gets there (share of the gap per hour).
+  warm: {
+    base: 38, perDegree: 2.7, fire: 29, perTier: 8, perInsulation: 4, dugout: 24, stove: 8, bed: 3, tarp: 4, noBag: -12,
+    outBase: 62, outPerDegree: 2, jacket: 8, wet: 0.35, gale: 6,
+    byFire: 0.35, cooling: 0.13, asleep: 0.12,
+  },
+  // Proposed 2026-12-24: the numbers behind Sir's July asks that were never built (asks.ts).
+  asks: {
+    rollDays: 3, rollEnergy: 6, rollMorale: 2,
+    wallsAfterScareDays: 10, wallsDays: 5, wallsRelief: 15, wallsStress: 4, wallsMorale: 3,
+    guestMax: 2, guestCap: 0.35, guestBase: 0.04, guestPerHour: 0.02,
+    zeroChance: 0.15,
+    toothAskEvery: 4, toothMendDays: 5,
+    emptyCap: 4, lateEvery: 12, lateChance: 0.02, rotMeat: 4,
+    slipHours: 1,
+    coldChance: 0.15, coldEnergy: 10, coldWarmth: 6, shiverKg: 0.2,
+    bootWear: 1.2, handleBreak: 0.02, handleFromDay: 8, bootWire: 3, bootWireLasts: 60,
+  },
+  // Proposed 2026-12-23 (willToStay): what each night takes from the will to stay.
+  will: {
+    moraleBands: [[15, 7], [30, 5], [45, 3], [60, 1]],
+    hungerEmpty: 3, hungerAt: 15, coldEmpty: 3, coldAt: 20, stressHigh: 2, stressAt: 70,
+    aloneFromDay: 5, alone: 1, aloneGrows: 0.2, winterAlone: 1, restLine: 72, restPull: 2,
+    comfortCap: 2, promiseChance: [0.6, 0.85],
+  },
   medic: {
     noPullBeforeDay: 5,               // compression: was 10 at RUN_SCALE=56, halved
     catastrophicHealth: 15,
@@ -358,6 +383,7 @@ export function maxEnergyForDay(day?){
   if (day <= 5) return TUNING.energy.startArrival;
   if (day === 6) return TUNING.energy.taperD6;
   if (day === 7) return TUNING.energy.taperD7;
+  if (RULES.energyTargets) return TUNING.energy.baselineFromD8;
   for (const [upTo,val] of ENERGY_SCHEDULE) if (day<=upTo) return Math.min(val, TUNING.energy.baselineFromD8);
   return 20;
 }

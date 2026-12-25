@@ -3,8 +3,9 @@
 // calls routed through ./ui.ts. Parity with the original is enforced by tests.
 
 import { rand } from './runtime.ts';
+import { rollZeroMoment } from './asks.ts';
 import { WHO_LABEL } from './camp.ts';
-import { eCost, eTime, healthCeiling, kcalBurnRate, shiveringActive, warmthDrainRate } from './cost.ts';
+import { eCost, eTime, healthCeiling, kcalBurnRate, shiveringActive, settleWarmth, warmthDrainRate, warmthLevel } from './cost.ts';
 import { endGame } from './endings.ts';
 import { clamp, duskHour } from './helpers.ts';
 import { pushModifier, removeModifier } from './modifiers.ts';
@@ -84,6 +85,7 @@ export function tickShiverClear(h?){
 }
 export function tickHours(h?, outdoor?, tags=''){
   if (h<=0) return;
+  const warm0 = S.warmth, fire0 = S.loc === 'camp' ? Math.min(S.fireH, h) : 0;
   const w = WEATHER[S.weather];
   S.hunger = clamp(S.hunger - TUNING.depletion.hungerPerHourDay*h);
   S.thirst = clamp(S.thirst - TUNING.depletion.thirstPerHourDay*h);
@@ -138,6 +140,13 @@ export function tickHours(h?, outdoor?, tags=''){
       S.stress = clamp(S.stress + 1*h*sensitivityMul());
     }
   }
+  if (RULES.warmBalance){
+    const W = TUNING.warm, away = S.loc !== 'camp';
+    let v = warm0;
+    if (fire0 > 0) v = settleWarmth(v, warmthLevel(false, true), fire0, W.byFire);
+    if (h > fire0) v = settleWarmth(v, warmthLevel(away || !!outdoor, false), h - fire0, W.cooling);
+    S.warmth = v;
+  }
   if (S.hunger <= 0){ S.stress = clamp(S.stress + 0.35*h); S.morale = clamp(S.morale - 0.15*h); }
   if (S.thirst <= 0){ S.stress = clamp(S.stress + 0.45*h); S.morale = clamp(S.morale - 0.15*h); }
   if (S.warmth <= 0){ S.stress = clamp(S.stress + 0.3*h); }
@@ -161,11 +170,12 @@ export function accruePastCurfewDebt(beforeHour?, h?){
   const hrs = Math.max(0, overlapEnd - overlapStart);
   if (hrs > 0) S.energyDebt = Math.min(6, S.energyDebt + hrs * TUNING.night.debtPerHourPastMidnight);
 }
-export function maybeSlip(nightRisk?){
+export function maybeSlip(nightRisk?, h?){
   const w = WEATHER[S.weather];
   if (!w.slip || S.injury) return;
   const weatherRisk = (S.weather === 'rain' || S.weather === 'storm');
-  const chance = w.slip * (nightRisk ? TUNING.night.injuryChanceMultiplier : 1) * (weatherRisk ? 2 : 1);
+  const chance = w.slip * (nightRisk ? TUNING.night.injuryChanceMultiplier : 1) * (weatherRisk ? 2 : 1)
+    * (RULES.slipByHour && h !== undefined ? Math.min(1, h / TUNING.asks.slipHours) : 1);
   if (rand() < chance){
     const r = rand();
     if (r < 0.45){
@@ -218,7 +228,7 @@ export function spend(cost?, hrs?, outdoor?, tags='', cap?){
   if (h > 0) tickHours(h, outdoor, tags);
   if (night) S.stress = clamp(S.stress + (fireLit ? TUNING.night.stressPerHourFireLit : TUNING.night.stressPerHour) * h * sensitivityMul());
   if (h > 0) accruePastCurfewDebt(beforeHour, h);
-  if (outdoor && !partJob) maybeSlip(night);
+  if (outdoor && !partJob) maybeSlip(night, h);
   return true;
 }
 export function spendOrDebt(cost?, hrs?, cap?, tags=''){
@@ -249,6 +259,7 @@ export function afterAction(act?){
     }
     if (!S.deathSource) S.deathSource = 'collapse'; endGame('dead'); return;
   }
+  rollZeroMoment();
   render();
 }
 

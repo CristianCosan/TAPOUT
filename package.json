@@ -24,6 +24,7 @@
     "home:rarity": "tsx packages/harness/src/tools/home-rarity.cli.ts",
     "soak": "tsx packages/harness/src/tools/soak.cli.ts",
     "builds": "tsx packages/harness/src/tools/builds.cli.ts",
+    "shape": "tsx packages/harness/src/tools/shape.cli.ts",
     "table": "tsx packages/harness/src/tools/table.cli.ts",
     "voice:lines": "tsx packages/harness/src/tools/voice-lines.cli.ts",
     "icon": "node scripts/icon/make-icon.mjs",

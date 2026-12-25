@@ -1,60 +1,48 @@
-# TAP / OUT
+# TAP / OUT · One Winter
 
-A run-based wilderness survival competition for Windows. One authored contestant on a
-northern lake shore, nine unseen rivals, autumn sliding into a −20 °C winter over roughly
-20–30 in-game days. You win by outlasting everyone. You lose by pressing the sat phone, by
-a medical pull, or by the North.
+A run-based survival game for Windows and the browser. You are Dan Brandt, one of ten people dropped on
+a northern lake as autumn turns to a -20 °C winter. Last one in wins. What beats you is mostly your own head.
 
-**Since D-114 (2026-10-29) the game is One Winter**: one page, `apps/desktop/one-winter/game.html`, which is
-also the Windows build's renderer and the browser link Sir plays. Its numbers live in the `N` object in that
-file. v12 is no longer the rulebook for it; the rules below still hold for the v12 port in `packages/`, which
-stays as reference. Keep One Winter calm and small: four bars, few actions, no mandatory goals.
-
-`legacy/tap-out-v12.html` is the **behavioural authority** for the port. The simulation is a faithful
-port of it, proven equivalent by differential tests. Everything the player touches is new.
-
-The full plan is `docs/plan/TAP_OUT_MASTER_PRODUCTION_PLAN.md`. Current state is
-`docs/STATUS.md`. Every taste decision is dated in `docs/DECISIONS.md`.
+**The plan is `TAP-OUT-MASTER-BRIEF.md`**, in the kit this came with. Copy it to `docs/plan/` if it isn't
+there yet. Its house rules are law. Where an older file in this repository disagrees with it, the brief wins.
+Every decision is dated in `docs/DECISIONS.md`, and the newest wins. Where the work stands is in `PROGRESS.md`.
 
 ## Hard rules
 
 - Never edit `legacy/` or `docs/reference/`. A test pins the v12 file's hash.
-- No rule logic in React components, Phaser scenes or the Electron shell. The core owns
-  rules; content owns numbers and words; the app owns presentation.
-- The core is pure: no DOM, no `Math.random`, no `Date.now`, no timers. Lint enforces this.
-- Every rule change needs a parity test or a recorded intended-difference test.
-- **Never** add a mandatory agenda, daily intention, "what matters now" judgement, ranked
-  recommendations, or any consequence for ignoring a suggestion. The environment creates
-  pressure; the player decides. Suggestions are dismissible and mechanically neutral.
-- Events tagged `relationship:partner` can never drain resolve, create a promise or vow,
-  or be the cause of a tap-out.
-- Player-visible text lives behind ids in `@tapout/content`. Numbers live in content, not
-  in core modules.
+- Rules live in `packages/core`, words in `packages/content`, and the page only draws. It never decides anything.
+- The core is pure: no DOM, no `Math.random`, no `Date.now`, no timers. Lint enforces it.
+- A change to a rule goes behind a switch in `packages/core/src/v12/rules.ts`, with a test. With every switch
+  off the game must match `legacy/tap-out-v12.html` move for move (`npm run parity`).
+- Don't change a rule the brief doesn't list. Write the idea in `FOR-SIR.md` and leave the game alone.
+- Never add a quest, a daily goal, a ranked suggestion, or a cost for ignoring a tip.
+- Mara can never drain his will, start a promise or a vow, or be the reason he quits.
+- The player is "you". No emojis, no long dashes. Six colours. Side view. No 3D.
+- Sir plays on a tall 1080 x 1920 screen. Look at every change there first.
+- Every push to `main` builds a release named after the version in `package.json`. Never push an old number.
 
 ## Commands
 
 ```
-npm install
-npm run dev          # the game in a browser at :5173
-npm run build        # bundle apps/game
-npm run desktop      # build, then open the Electron window
-npm run package:win  # Windows portable .exe into apps/desktop/release
-npm run check        # lint + typecheck + tests (run before every commit)
+ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci
+npm run check        # lint, types, tests. Before every commit
+npm run parity       # the port against the original game
+npm run shape        # plays 150 runs, prints the shape of a run and a report card against the targets
+npm run soak         # long random runs, looking for crashes and dead ends
+node apps/desktop/one-winter/src/splice.mjs     # after editing src/full.js
+node apps/desktop/scripts/copy-renderer.cjs     # builds the page into apps/desktop/renderer/index.html
+npm run package:win  # the Windows .exe (GitHub does this on every push to main)
 ```
 
 ## Layout
 
 ```
-legacy/            v12, read-only, the behavioural authority
-packages/core      pure deterministic simulation (rng today; systems from M2)
-packages/content   tuning, protagonist, show, strings
-packages/harness   legacy runner, parity runner, balance bots (M1, M7)
-apps/game          Vite + React + Phaser renderer on a fixed 1920x1080 stage
-apps/desktop       Electron shell: window, file saves, Steam (M13, M21)
-docs/              plan, status, decisions, specs, reference
+legacy/                     v12, read-only
+packages/core               the rules: v12's code, plus our switches (src/v12/rules.ts, tuning.ts, asks.ts)
+packages/content            the words, the cast, the build jobs
+packages/harness            test players, parity, soak, npm run shape
+apps/desktop/one-winter     the game the player sees: game.html, src/full.js, fonts
+apps/desktop                the Windows app
+apps/game                   the dead 3D version; session.ts, saves.ts and public/voice are still used
+docs/                       decisions, status, plan, store page
 ```
-
-## Milestone protocol
-
-One milestone at a time, in the order of plan §14. A milestone ends with `npm run check`
-green, `docs/STATUS.md` updated, and a commit.

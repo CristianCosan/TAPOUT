@@ -42,13 +42,14 @@ import * as letters from './v12/letters.ts';
 import * as testMode from './v12/testMode.ts';
 import * as jobs from './v12/jobs.ts';
 import * as nights from './v12/nights.ts';
+import * as asks from './v12/asks.ts';
 
 export type { HomeThread } from './v12/home.ts';
 
 const MODULES = [
   breakSequence, breakdown, camp, cards, cost, director, endingSequences, endings, food, gear, ice, late, moreCards, helpers,
   interior, medical, modifiers, night, person, recorder, resolve, rules, setup, shore, tags, threads,
-  travel, tuning, woods, worry, panel, home, letters, testMode, jobs, nights,
+  travel, tuning, woods, worry, panel, home, letters, testMode, jobs, nights, asks,
 ];
 
 /** Every function v12 defines, by its v12 name. */

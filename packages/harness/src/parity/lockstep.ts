@@ -22,7 +22,7 @@ export interface LockstepOptions {
    * 'random' explores every offered action; 'survivor' plays to stay alive so runs reach winter;
    * 'competent' plays like a careful human who knows the game (M22's balance pass).
    */
-  persona?: 'random' | 'survivor' | 'competent';
+  persona?: 'random' | 'survivor' | 'competent' | 'skilled';
   maxDecisions?: number;
   /** Save and reload the port through JSON every this many decisions, to prove resume is exact. */
   resumeEvery?: number;
@@ -117,7 +117,7 @@ export function chooseDecision(port: PortSide, bot: RngState, options: LockstepO
     if (buttons.length === 0) buttons = [{ label: 'Continue', onclick: 'hideModal()', disabled: false }];
     // A player with a plan does not press the same button twice in one window (a snare that has
     // not soaked yet stays listed, and a random pick would check it over and over).
-    if (options.persona === 'competent' || options.persona === 'survivor') {
+    if (options.persona === 'competent' || options.persona === 'skilled' || options.persona === 'survivor') {
       const fresh = buttons.filter((b) => !port.pressed.has(b.onclick.trim()));
       if (fresh.length > 0) buttons = fresh;
     }
@@ -125,13 +125,14 @@ export function chooseDecision(port: PortSide, bot: RngState, options: LockstepO
     const pool = staying.length > 0 ? staying : buttons;
     // A careful player throws turned food out.
     // Faced with a bear at the stores, a careful player yells rather than walks out with the mace.
-    const careful = options.persona === 'competent' && pool.find((b) => /^hideModal\(\); discardSpoiled|^resolveCardChoice\('heyBear',1\)/.test(b.onclick.trim()));
+    const careful = (options.persona === 'competent' || options.persona === 'skilled') && pool.find((b) => /^hideModal\(\); discardSpoiled|^resolveCardChoice\('heyBear',1\)/.test(b.onclick.trim()));
     if (careful) return { handler: careful.onclick, label: `modal: ${careful.label}` };
     const choice = pickWeighted(bot, pool.map((b) => [b, b.onclick.trim() === 'hideModal()' ? 1 : 3]))!;
     return { handler: choice.onclick, label: `modal: ${choice.label}` };
   }
 
-  if (options.persona === 'competent') {
+  if (options.persona === 'competent' || options.persona === 'skilled') {
+    SKILLED = options.persona === 'skilled';
     const planned = competentDecision(S, port);
     if (planned) return planned;
   }
@@ -249,6 +250,7 @@ function survivorDecision(S: any): Decision | null {
 // Kept per player (the port), not per state object, so a save and reload does not wipe it.
 const competentMemo = new WeakMap<object, { day: number; done: Set<string>; last: string }>();
 /** Checks and looks that a careful player does once a day, not again and again. */
+let SKILLED = false;
 const DAILY = new Set(['a-checkShore', 'a-checkTraps', 'a-trail', 'a-iceFish', 'a-confess']);
 
 function competentDecision(S: any, who: object): Decision | null {
@@ -317,7 +319,7 @@ function competentPlan(S: any, who: object): Decision | null {
     const extra = k === 'moss' ? (S.structure >= 2 && S.insulation < 3 ? 4 : 0) : k === 'rocks' ? (S.firepitTier < 1 ? 6 : 0) + (S.rackTier < 1 ? 0 : 0) : k === 'wood' ? (S.rackTier < 1 && S.structure >= 2 ? 4 : 0) : 0;
     return Math.max(0, shelter + extra - S.stock[k] - S.carry[k]);
   };
-  const evening = hour >= 15.5 || (S.energy < 20 && hour >= 12);
+  const evening = SKILLED ? (hour >= 18.2 || (S.energy < 14 && hour >= 13)) : (hour >= 15.5 || (S.energy < 20 && hour >= 12));
   // Woken in the night: back to sleep, not out working in the dark.
   if (hour < 5.5 && S.loc === 'camp' && carry === 0) {
     if (S.fireH < 2) {
@@ -336,7 +338,8 @@ function competentPlan(S: any, who: object): Decision | null {
       if (fire) return fire;
     }
     const chore = first('a-boil', 'a-cook', 'a-smoke', 'a-smokeHuge');
-    if (chore && hour < 17) return chore;
+    if (chore && (SKILLED || hour < 17)) return chore;
+    if (SKILLED && S.energy > 8){ const mind = first('a-music', 'a-confess', 'a-letterPartner', 'a-treemark', 'a-feedjay'); if (mind) return mind; if (S.morale < 55 && hour < 20 && !memo!.done.has('sit')){ memo!.done.add('sit'); const sit = act('a-sitwatch'); if (sit) return sit; } }
     return { handler: 'actSleep()', label: 'sleep' };
   }
 
@@ -362,6 +365,7 @@ function competentPlan(S: any, who: object): Decision | null {
       const extra = first('a-cache', 'a-jug', 'a-bed', 'a-picker', 'a-repairBoots', 'a-sharpenAxe');
       if (extra) return extra;
     }
+    if (SKILLED && S.structure >= 1 && S.energy > 45){ const c = first('a-flute', 'a-bed', 'a-chair', 'a-stove', 'a-reflector', 'a-shingles', 'a-snowWall'); if (c) return c; }
     if (S.tinder < 2) return go('woods');
     if (S.stock.firewood < 10) {
       const wood = act('a-woodCamp');
@@ -492,7 +496,7 @@ export interface SoloResult {
 export function runSolo(start: LegacyStartOptions, options: LockstepOptions, rules: Readonly<RuleSet>, cast?: RunCast): SoloResult {
   const port = new PortSide(startRun({ ...resolveRunOptions(start), rules, cast }));
   const bot = createRngState(`${String(start.seed)}::bot`);
-  const maxDecisions = options.maxDecisions ?? 5000;
+  const maxDecisions = options.maxDecisions ?? 20000;
   let decisions = 0;
   while (decisions < maxDecisions) {
     const S = port.run.state;

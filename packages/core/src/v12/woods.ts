@@ -3,6 +3,7 @@
 // calls routed through ./ui.ts. Parity with the original is enforced by tests.
 
 import { rand } from './runtime.ts';
+import { killSiteGuest } from './asks.ts';
 import { actAxeHandleBreak } from './camp.ts';
 import { ambientTempC } from './cost.ts';
 import { addBerries, addMeat, spoilageSting } from './food.ts';
@@ -400,6 +401,7 @@ export function haulWalkBack(){
   if (!spend(e, hrs, true, 'ot')) return;
   S.loc = S.killSite.loc;
   log('You walk back out to the kill site for another load.', 'sys');
+  killSiteGuest();
   afterAction('haulBack');
 }
 export function actCall(){
@@ -440,6 +442,7 @@ export function actWood(){
   if (hasKit('axe')){
     S.gear.axe = Math.max(0, S.gear.axe - 2.5);
     if (S.gear.axe <= 15 && rand() < 0.08) { actAxeHandleBreak(); return; }
+    if (RULES.gearWears && S.day >= TUNING.asks.handleFromDay && rand() < TUNING.asks.handleBreak) { actAxeHandleBreak(); return; }
   }
   if (atCamp) log(`You buck the fallen timber and a standing dead tree at the edge of camp. +${n} logs${S.campLogsLeft<=0?'. Camp is cleared of good timber now; the woods have more.':''}${axeWeak?' - the axe is dull, this is getting harder':''}`, 'good');
   else log(`Felled and bucked. +${n} logs (carrying ${S.carry.wood}/${CARRY_CAP.wood})${axeWeak?' - the axe is dull, this is getting harder':''}`, 'good');

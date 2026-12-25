@@ -3,6 +3,7 @@
 // calls routed through ./ui.ts. Parity with the original is enforced by tests.
 
 import { rand } from './runtime.ts';
+import { showBearDark, toothDue, toothPoultice } from './asks.ts';
 import { confirmTapOut, endGame } from './endings.ts';
 import { addMeat, meatCount, takeMeat } from './food.ts';
 import { clamp, pickNoRepeat } from './helpers.ts';
@@ -11,7 +12,7 @@ import { pushModifier } from './modifiers.ts';
 import { takeSmoked } from './person.ts';
 import { resolveDelta } from './resolve.ts';
 import { hasKit, log } from './setup.ts';
-import { say } from './rules.ts';
+import { RULES, say } from './rules.ts';
 import { S } from './state.ts';
 import { applyTagDeltas } from './tags.ts';
 import { isNightNow, maybeSlip } from './threads.ts';
@@ -297,8 +298,10 @@ export function cardOnCooldown(id?){ return S.day < (S.cardCooldowns[id]||0); }
 export function cardSchedulerTick(notes?){
   if (S.over) return;
   if ((S.cardsToday||0) >= TUNING.cards.maxPerDay) return;
+  if (toothDue()){ S.chains.tooth.asked = S.day; fireCard(CARDS.brokenTooth); return; }
   const eligible = Object.values(CARDS).filter(c => {
     if (S.cardsFiredOnce[c.id]) return false;
+    if (RULES.toothCure && c === CARDS.brokenTooth) return false; // it has its own turn above
     if (cardOnCooldown(c.id)) return false;
     try { return !!c.trigger(); } catch(e){ return false; }
   });
@@ -344,10 +347,17 @@ export function resolveCardChoice(cardId?, choiceIdx?){
     showPanicStep(0);
     return;
   }
+  // bearTree: out with the mace and nothing there is not the end of it. (Told by its place, so v12's card data stays v12's.)
+  if (RULES.bearTree && card === CARDS.heyBear && outcome === card.choices[2].outcomes[2]){ showBearDark(); return; }
+  landOutcome(card, choice.label, outcome);
+  if (card === CARDS.brokenTooth && choiceIdx === 1) toothPoultice();
+}
+/** The last step of any card: what it did, what it says, and the run's memory of it. */
+export function landOutcome(card?, label?, outcome?){
   const notes = [];
   if (outcome.effects) outcome.effects(notes);
   const resolvedText = outcome.textFn ? outcome.textFn() : outcome.text;
-  S.cardHistory.push({id:card.id, day:S.day, choice:choice.label, text:resolvedText});
+  S.cardHistory.push({id:card.id, day:S.day, choice:label, text:resolvedText});
   if (!S.over){
     log(`🎴 ${resolvedText}`, 'event');
     notes.forEach(n=>log(n,'event'));

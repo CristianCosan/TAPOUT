@@ -242,7 +242,11 @@ export function iceFishAt(id?){
     const fish = rollFish();
     addMeat(fish.meat, RULES.iceFishStat ? 'iceFish' : 'net'); // LEG-008
     log(`Caught. Jigging through the hole pays off - a ${fish.name} fish, ${fish.meat} meat.`, 'good');
-  } else { log('Nothing. Two hours of jigging through the ice and nothing bites.', 'bad'); registerEmptyCheck(); }
+    if (RULES.smallAsks) showModal(`<h3>On the line</h3><div class="wsub">The line goes, and stops, and goes again. You bring it up hand over hand: a ${fish.name} fish. +${fish.meat} meat.</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+  } else {
+    log('Nothing. Two hours of jigging through the ice and nothing bites.', 'bad'); registerEmptyCheck();
+    if (RULES.smallAsks) showModal(`<h3>Nothing</h3><div class="wsub">Two hours over a hole in the ice. The hole is all you have to show for it, and it is already closing.</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+  }
   afterAction('iceFish');
 }
 export function actFetchWater(){
