@@ -99,7 +99,7 @@ function brain({ seed, style }) {
   window.PLAY = W;
 }
 /** Everything the run holds, except what is only a clock on the wall. */
-const moment = () => { const v = window.TAPOUT.session.getView(), s = v?.state; return JSON.stringify({ s, modal: v.modal ? v.modal.length : 0, card: document.getElementById('modal').hidden ? '' : document.getElementById('card').innerText.trim().slice(0, 200) }, (k, x) => (x instanceof Set ? [...x] : typeof x === 'number' ? Math.round(x * 1e6) / 1e6 : x)); };
+const moment = () => { const v = window.TAPOUT.session.getView(), s = v?.state; const { day, open, ...land } = JSON.parse(localStorage.getItem('oneWinter.x') || '{}'); return JSON.stringify({ land, s, modal: v.modal ? v.modal.length : 0, card: document.getElementById('modal').hidden ? '' : document.getElementById('card').innerText.trim().slice(0, 200) }, (k, x) => (x instanceof Set ? [...x] : typeof x === 'number' ? Math.round(x * 1e6) / 1e6 : x)); };
 
 // Over http, on this machine only: several windows on file:// at once lose each other's saves on a reload, in the test browser.
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.ogg': 'audio/ogg', '.woff2': 'font/woff2', '.json': 'application/json' };
@@ -126,7 +126,7 @@ const web = http.createServer((q, r) => {
           out = await p.evaluate(([ms, r]) => window.PLAY.go(ms, r), [Math.min(20_000, until - Date.now()), REOPEN]);
           if (READ) fs.appendFileSync(path.join(READ, `run-${seed}.txt`), (await p.evaluate(() => window.PLAY.log.splice(0))).join('\n') + '\n');
           if (out.reopen) {
-            const settled = async () => { let x = '', y = await p.evaluate(moment); for (let i = 0; i < 12 && x !== y; i++) { x = y; await p.waitForTimeout(180); y = await p.evaluate(moment); } return y; };
+            const settled = async () => { let x = '', y = await p.evaluate(moment); const half = (m) => /"modal":[1-9]\d*,"card":""/.test(m); for (let i = 0; i < 20 && (x !== y || half(y)); i++) { x = y; await p.waitForTimeout(180); /* past the flight over the land, as a player would */ if (await p.evaluate(() => { const f = document.getElementById('fly'); if (f.hidden) return false; f.click(); return true; })) { x = ''; continue; } y = await p.evaluate(moment); } return y; };
             const was = await settled(), log = await p.evaluate(() => ({ steps: window.PLAY.steps, trouble: window.PLAY.trouble }));
             if (log.trouble.length) wrong.push(`${name}: ${log.trouble.join('; ')}`);
             steps += log.steps; const held = await p.evaluate(() => { const s = window.TAPOUT.session.getView().state; return `day ${s.day} ${s.hour.toFixed(1)}, keys ${Object.keys(localStorage).map((k) => `${k} ${localStorage[k].length}`).join(', ')}`; }); last = held; await p.reload(); await p.waitForFunction(() => window.__ow && window.TAPOUT);

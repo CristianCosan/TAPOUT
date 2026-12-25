@@ -21,7 +21,7 @@ interface Step {
   sink?: 0 | 1;
 }
 interface Guest { b: Beast; who: Neighbour | null; x: number; y: number; face: 1 | -1; k: number; steps: Step[]; t0: number; gone: number; sink: number; shy: number; shot?: boolean; bolted?: boolean; born: number }
-const SPEED: Record<Beast, number> = { marten: 210, raven: 230, jay: 220, wolverine: 90, fox: 130, hare: 330, grouse: 150, duck: 34, beaver: 38, squirrel: 190, deer: 420, moose: 330, wolves: 0, grizzly: 60 };
+const SPEED: Record<Beast, number> = { marten: 210, raven: 230, jay: 220, wolverine: 90, fox: 130, hare: 330, grouse: 150, duck: 34, beaver: 38, squirrel: 190, deer: 420, moose: 330, wolves: 0, grizzly: 60, owl: 160, lynx: 120 };
 let guests: Guest[] = [], at = '', nextAt = 0, before = 0;
 /** Chance here is only for looks. */
 const R = Math.random;
@@ -151,10 +151,14 @@ const ON_CARD: ReadonlyArray<readonly [RegExp, (L: Look) => Guest]> = [
   [/^wolves|^pack/i, () => guest('wolves', 1116, 700, [])],
   [/wolverine/i, (L) => guest('wolverine', L.camp.cache >= 3 ? 404 : SPOT.camp.cache[0] + 84, 764, [], { face: -1 })],
   [/^fox/i, () => guest('fox', 1090, 800, [], { face: -1 })],
-  [/marten/i, () => guest('marten', 1090, 806, [], { face: -1 })],
-  [/^moose/i, () => guest('moose', 1250, 746, [], { face: -1, k: 0.84 })],
+  [/marten|scratching/i, () => guest('marten', 1090, 806, [], { face: -1 })],
+  [/^moose/i, () => guest('moose', 1190, 628, [], { face: -1, k: 0.56, sink: 0.3 })],
+  [/^owl/, () => guest('owl', SPOT.camp.snag[0] + 52, SPOT.camp.snag[1] - 180, [], { face: 1 })],
+  [/^lynx/, () => guest('lynx', 1130, 772, [], { face: -1 })],
+  [/^grouse/, () => guest('grouse', 1096, 640, [], { face: -1, k: 1.15 })],
+  [/^button/, () => guest('raven', PERCH[0], PERCH[1], [], { who: 'roger', k: 0.92 })],
   [/raven|roger|crow/i, () => guest('raven', PERCH[0], PERCH[1], [], { k: 0.92 })],
-  [/jay|betty/i, (L) => guest('jay', SPOT.camp.pile[0] + 18, pileTop(L), [], { who: 'betty', k: 1.12 })],
+  [/jay|betty|birdBook/i, (L) => guest('jay', SPOT.camp.pile[0] + 18, pileTop(L), [], { who: 'betty', k: 1.12 })],
 ];
 const pinned = { key: '', q: null as Guest | null };
 function onCard(L: Look): Guest | null {
@@ -162,6 +166,11 @@ function onCard(L: Look): Guest | null {
   if (key !== pinned.key) Object.assign(pinned, { key, q: ON_CARD.find(([re]) => re.test(key))?.[1](L) ?? null });
   return pinned.q;
 }
+/** Where the one on the card stands, and how much room it takes. */
+export const onCardAt = (): { x: number; y: number; w: number; h: number } | null => {
+  const q = pinned.q;
+  return q ? { x: q.x, y: q.y, w: ROOM[q.b][0] * q.k, h: ROOM[q.b][1] * q.k } : null;
+};
 /** The picture leans towards whoever a card is about, so a narrow screen shows both of them. */
 const lean = (q: Guest | null): void => {
   if (q && ['grizzly', 'moose', 'wolverine', 'wolves'].includes(q.b)) him.eye = (him.x + q.x) / 2;

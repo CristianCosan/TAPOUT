@@ -12,7 +12,7 @@ $('hintOff').textContent = SCREEN_TEXT.noTips;
 
 const seen = (k: Tip): boolean => (G.META.tipsSeen || []).includes(k);
 function due(): Tip | null {
-  if (!G.V || G.V.over || G.META.tipsOff || G.FLY || G.CINE || G.VW.modal || G.OWCARD) return null;
+  if (!G.V || G.V.over || G.META.tipsOff || G.FLY || G.CINE || G.VW.modal) return null;
   if (!seen('start')) return 'start';
   if (!seen('places') && (G.V.day > 1 || G.V.hour >= 7)) return 'places';
   if (!seen('bars') && (G.V.hour >= 10 || G.V.day > 1 || G.V.hunger < 50 || G.V.thirst < 50 || G.V.warmth < 50)) return 'bars';

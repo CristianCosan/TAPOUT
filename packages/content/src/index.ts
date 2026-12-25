@@ -16,4 +16,5 @@ export * from './fall.ts';
 export * from './life.ts';
 export * from './farewell.ts';
 export * from './book.ts';
+export * from './deck.ts';
 export * from './screen.ts';

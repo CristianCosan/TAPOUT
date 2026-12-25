@@ -1,4 +1,4 @@
-import { backBtn, btn, cardEl, closeModal, log, modalEl, openModal } from './dom.ts';
+import { backBtn, btn, cardEl, closeModal, log, modalEl, onClose, openModal } from './dom.ts';
 import { PACK_TEXT, SCREEN_TEXT } from '@tapout/content';
 import type { UpgradeId } from '@tapout/core';
 import { refresh } from './hud.ts';
@@ -6,7 +6,6 @@ import { things } from './things.ts';
 import { icon } from './icons.ts';
 import { hasKit, kitIcon, kitName } from './kit.ts';
 import { SCENES } from './map.ts';
-import { maybeEvent } from './nightcards.ts';
 import { nextTree, placeOf, treeOf } from './places.ts';
 import { SES, T, saveX } from './run.ts';
 import { busy, him, leave, perform, performId, walkTo } from './scene.ts';
@@ -143,10 +142,7 @@ export function travel(site) {
   if (!G.V || G.V.over || !modalEl.hidden || G.V.loc === site || G.FLY || G.CINE || busy()) return;
   const t = G.VW.hud.get('tab-' + site);
   if (t && t.disabled) return;
-  leave(site, () => {
-    SES.click(`goTo('${site}')`);
-    if (G.V.loc === site && !G.VW.modal) setTimeout(maybeEvent, 900);
-  });
+  leave(site, () => SES.click(`goTo('${site}')`));
 }
 export function treeClick(i) {
   if (!G.S || !G.V || G.S.over || !modalEl.hidden || G.FLY || G.CINE || busy()) return;
@@ -256,12 +252,30 @@ export function spotCard(a) {
   cardEl.appendChild(backBtn('Back', closeModal));
   openModal();
 }
+/** The window he has open is remembered with the run, so closing the game in the middle of it loses nothing. */
+function leftOpen(...what: string[]): void {
+  if (!G.OWX) return;
+  G.OWX.open = what;
+  saveX();
+}
+onClose.push(() => {
+  if (!G.OWX?.open) return;
+  delete G.OWX.open;
+  saveX();
+});
+export function openAgain(): void {
+  const [kind, what, id, name] = (G.OWX?.open ?? []) as string[], e = id ? entryMap().get(id) : null;
+  if (kind === 'pack') packCard();
+  else if (kind === 'build' && e) buildCard(what, e);
+  else if (kind === 'job' && e) jobCard(what, name, e);
+}
 const needs = (n: Record<string, number>): string => {
   const t = Object.entries(n).map(([m, k]) => `${k} ${m}`).join(', ');
   return t ? t + ' · ' : '';
 };
 // Sir's builds (rc.4, rc.8): each step is a few small jobs, one click each, paid as you go.
 export function buildCard(path, e) {
+  leftOpen('build', path, e.id);
   const U = T.UPGRADE_TEXT,
     p = T.upgradePath(path),
     nx = p.steps.find((s) => s.state === 'next');
@@ -302,6 +316,7 @@ export function jobCard(key, name, e) {
   }
   const done = plan.done,
     job = plan.jobs[done];
+  leftOpen('job', key, e.id, name);
   cardEl.classList.remove('wide');
   cardEl.dataset.v = '';
   cardEl.innerHTML = `<p class="k">${name} · ${clockStr()}</p><ol class="story">${spec.jobs
@@ -343,6 +358,7 @@ export function doHere(on) {
 }
 /** The pack: what lies at camp, what you brought and how worn it is, what you wear. */
 export function packCard() {
+  leftOpen('pack');
   cardEl.classList.remove('wide');
   cardEl.dataset.v = '';
   const X = PACK_TEXT, ts = things().filter((t) => t.id !== 'fire' && t.id !== 'carry' && !t.low),

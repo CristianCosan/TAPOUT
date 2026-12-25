@@ -63,7 +63,7 @@ function due(): boolean {
   const [at, roll] = SES.lastThought(), [from, to] = low() ? D.lowStretch : D.steady;
   return hours() - at >= from + (to - from) * roll;
 }
-const quiet = (): boolean => !!G.V && !G.V.over && modalEl.hidden && !G.FLY && !G.CINE && !G.OWCARD && !G.FALL && !document.hidden && !talking();
+const quiet = (): boolean => !!G.V && !G.V.over && modalEl.hidden && !G.FLY && !G.CINE && !G.FALL && !document.hidden && !talking();
 
 function think(when: ThoughtWhen): boolean {
   const had = SES.heardThoughts();

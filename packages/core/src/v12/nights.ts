@@ -2,6 +2,7 @@
 // When it starts to get dark a card says that being up at night costs more energy; it costs more each hour;
 // at midnight you drag yourself back to the shelter and sleep, and wake more tired; every morning starts at dawn.
 import { duskFear, showZeroMoment } from './asks.ts';
+import { deckCheck } from './deck.ts';
 import { looseNotice } from './food.ts';
 import { duskHour } from './helpers.ts';
 import { RULES } from './rules.ts';
@@ -22,6 +23,7 @@ export function nightEnergyMul(){
 /** Called when nothing is on screen: the dusk card once a day, or the hard stop. True if it showed a card. */
 export function nightCheck(){
   if (!RULES.sirNights || !S || S.over) return false;
+  if (S.morning && deckCheck()) return true; // a card in the night comes before the morning, and nothing between them
   if (S.hour >= TUNING.sirNights.hardStopHour){
     showModal(`<h3>Lights out</h3><div class="wsub" id="draggedText">With the last bits of energy you drag your tired body back to the shelter and fall asleep.</div><button class="mbtn" onclick="hideModal(); forcedSleep()">Sleep</button>`);
     return true;
@@ -34,7 +36,7 @@ export function nightCheck(){
     showModal(`<h3>It's getting dark</h3>${fear ? `<div class="wsub" id="duskFear">${fear}</div>` : ''}<div class="wsub">From now on, being up costs more energy, and more the later it gets. At midnight your body decides for you.</div><button class="mbtn" onclick="hideModal()">Okay</button>`);
     return true;
   }
-  return false;
+  return deckCheck();
 }
 
 /** Dawn, after the night's other work. */

@@ -179,7 +179,7 @@ export function refresh(): void {
     popDown();
     return;
   }
-  $('cDay').innerHTML = `<b>Day ${G.V.day}</b> ${hhmm(G.V.hour)}`;
+  $('cDay').innerHTML = `<b>Day ${G.V.day}</b> ${hhmm(G.V.cardHour ?? G.V.hour)}`;
   $('cWx').textContent = WXL();
   // One thin line for the daylight: how much is gone, and where dusk is.
   const a = T.dawnHour(), b = vDusk() + 1.5, sun = $('cSun') as HTMLElement;

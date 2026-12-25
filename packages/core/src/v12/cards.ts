@@ -8,6 +8,7 @@ import { confirmTapOut, endGame } from './endings.ts';
 import { addMeat, meatCount, takeMeat } from './food.ts';
 import { clamp, pickNoRepeat } from './helpers.ts';
 import { triggerMedicalArc } from './medical.ts';
+import { answersOf, choiceOf, labelOf, lastLight, leanFor, saidOf, sceneOf, titleOf } from './deck.ts';
 import { pushModifier } from './modifiers.ts';
 import { takeSmoked } from './person.ts';
 import { resolveDelta } from './resolve.ts';
@@ -77,7 +78,7 @@ export const CARDS: any = {
   },
   bloodTrailDusk: {
     id:'bloodTrailDusk', weight:1, cooldown:4,
-    trigger: ()=> !S.over && S.hunt.state==='trailing' && isNightNow(),
+    trigger: ()=> !S.over && S.hunt.state==='trailing' && (isNightNow() || lastLight()),
     scene: "The light's almost gone and the blood trail is still open in front of you - follow it into the dark, or lose it till morning.",
     choices: [
       { label:'Follow into the dark', tagDeltas:{bold:1}, outcomes:[
@@ -165,6 +166,11 @@ export function resolveWolverineFace(){
   }
   const canArrow = hasKit('bow') && S.arrows > 0;
   const canKnife = hasKit('knife');
+  if (RULES.oneDeck){
+    showScene({ kind: 'card', id: 'wolverineFace', art: 'wolverineAtCache', title: 'In sight', lines: [{ text: 'It has seen you too. It goes on standing there, on top of your food, like something that has paid for its seat.' }],
+      choices: [...(canArrow ? [{ label: 'Shoot', onclick: 'hideModal(); resolveWolverineArrow()' }] : []), ...(canKnife ? [{ label: 'Run at it with the knife', onclick: 'hideModal(); resolveWolverineCharge()' }] : []), { label: 'Back off', onclick: 'hideModal(); resolveWolverineBackOff()' }] });
+    return;
+  }
   let html = `<h3>In sight</h3><div class="wsub">It's on top of the cache, in plain sight, not backing off. Kit decides what's on the table.</div>`;
   if (canArrow) html += `<button class="mbtn" onclick="hideModal(); resolveWolverineArrow()">Aim an arrow</button>`;
   if (canKnife) html += `<button class="mbtn ${canArrow?'ghost':''}" onclick="hideModal(); resolveWolverineCharge()">Charge it with the knife</button>`;
@@ -328,7 +334,7 @@ export function maybeMartenVignette(){
 }
 export function cardOnCooldown(id?){ return S.day < (S.cardCooldowns[id]||0); }
 export function cardSchedulerTick(notes?){
-  if (S.over) return;
+  if (S.over || RULES.oneDeck) return; // oneDeck deals from deck.ts, all day long
   if ((S.cardsToday||0) >= TUNING.cards.maxPerDay) return;
   if (toothDue()){ S.chains.tooth.asked = S.day; fireCard(CARDS.brokenTooth); return; }
   const eligible = Object.values(CARDS).filter(c => {
@@ -352,7 +358,8 @@ export function fireCard(card?){
 }
 export function showCard(card?){
   if (RULES.outcomeCards){
-    showScene({ kind: 'card', id: card.id, art: card.id, title: card.title || '', lines: [{ text: card.scene }], choices: card.choices.map((ch,i) => ({ label: ch.label, onclick: `resolveCardChoice('${card.id}',${i})` })) });
+    showScene({ kind: 'card', id: card.id, art: card.id, title: titleOf(card), lines: [{ text: sceneOf(card) }],
+      choices: answersOf(card).map((i) => ({ label: labelOf(card, i), onclick: `resolveCardChoice('${card.id}',${i})` })) });
     return;
   }
   const btns = card.choices.map((ch,i) => `<button class="mbtn ${i===0?'':'ghost'}" onclick="resolveCardChoice('${card.id}',${i})">${ch.label}</button>`).join('');
@@ -361,33 +368,34 @@ export function showCard(card?){
 export function resolveCardChoice(cardId?, choiceIdx?){
   const card = CARDS[cardId];
   if (!card){ hideModal(); return; }
-  const choice = card.choices[choiceIdx];
+  const choice = choiceOf(card, choiceIdx);
   hideModal();
-  applyTagDeltas(choice.tagDeltas);
+  applyTagDeltas(leanFor(card, choiceIdx));
   const r = rand();
   // A card of ours may weigh its odds by how camp stands right now.
   const outs = typeof choice.outcomes === 'function' ? choice.outcomes() : choice.outcomes;
   let acc = 0, outcome = outs[outs.length-1];
   for (const o of outs){ acc += o.p; if (r <= acc){ outcome = o; break; } }
+  const label = labelOf(card, choiceIdx), said = saidOf(card, choiceIdx, outs.indexOf(outcome));
   if (outcome.next === 'faceRoll'){
-    S.cardHistory.push({id:card.id, day:S.day, choice:choice.label, text:'Went out to face the wolverine.'});
+    S.cardHistory.push({id:card.id, day:S.day, choice:label, text:'Went out to face the wolverine.'});
     resolveWolverineFace();
     return;
   }
   if (outcome.next === 'satPhone'){
-    S.cardHistory.push({id:card.id, day:S.day, choice:choice.label, text:choice.label});
+    S.cardHistory.push({id:card.id, day:S.day, choice:label, text:label});
     confirmTapOut();
     return;
   }
   if (outcome.next === 'panicSequence'){
-    S.cardHistory.push({id:card.id, day:S.day, choice:choice.label, text:say('Talked himself down from the edge of it.', 'Talked yourself down from the edge of it.')});
+    S.cardHistory.push({id:card.id, day:S.day, choice:label, text:say('Talked himself down from the edge of it.', 'Talked yourself down from the edge of it.')});
     S._panicRights = 0;
     showPanicStep(0);
     return;
   }
   // bearTree: out with the mace and nothing there is not the end of it. (Told by its place, so v12's card data stays v12's.)
   if (RULES.bearTree && card === CARDS.heyBear && outcome === card.choices[2].outcomes[2]){ showBearDark(); return; }
-  landOutcome(card, choice.label, outcome);
+  landOutcome(card, label, said === null ? outcome : { ...outcome, textFn: null, text: said });
   if (card === CARDS.brokenTooth && choiceIdx === 1) toothPoultice();
 }
 /** The last step of any card: what it did, what it says, and the run's memory of it. */
@@ -400,7 +408,7 @@ export function landOutcome(card?, label?, outcome?){
   if (!S.over){
     log(`🎴 ${resolvedText}`, 'event');
     notes.forEach(n=>log(n,'event'));
-    if (RULES.outcomeCards) showOutcome(card.id, card.title || '', resolvedText, before);
+    if (RULES.outcomeCards) showOutcome(card.id, titleOf(card), resolvedText, before);
   }
   render();
 }

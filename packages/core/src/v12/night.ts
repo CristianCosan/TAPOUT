@@ -10,6 +10,7 @@ import { checkAnkleSalvage } from './breakSequence.ts';
 import { breakdownDailyTick, checkVowDeadline } from './breakdown.ts';
 import { activeChainCount, teethTierForStreak } from './camp.ts';
 import { cardSchedulerTick } from './cards.ts';
+import { dealNight, deckDawn } from './deck.ts';
 import { healthCeiling, phaseOf, settleWarmth, warmthDrainRate, warmthLevel, weightLossPct } from './cost.ts';
 import { directorTick, markSetback } from './director.ts';
 import { endGame, showNightModal } from './endings.ts';
@@ -810,6 +811,7 @@ export function finishNight(notes?){
     notes.push('🚫 "I\'m not doing this today." You mean it, for a few hours - whatever gets done today, gets done late. −15 energy');
   }
   nightMorning(notes);
+  deckDawn();
 
   directorTick(notes);
   lateTick(notes);
@@ -842,7 +844,7 @@ export function finishNight(notes?){
 
   recordDailySnapshot();
   notes.forEach(n => log(n, 'event'));
-  showNightModal(notes);
+  if (!dealNight(notes)) showNightModal(notes);
   render();
 }
 export const MONOTONY_POOL: any = [

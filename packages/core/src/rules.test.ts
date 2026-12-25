@@ -472,7 +472,13 @@ describe('toothCure: a cracked tooth can be dealt with', () => {
     let asked = 0;
     for (let i = 0; i < n && !run.state.over; i += 1) {
       Object.assign(run.state, { day: Math.max(6, run.state.day), hour: 21, hunger: 80, thirst: 80, warmth: 80, health: 95, morale: 90, resolve: 90, nextMedDay: 99, weight: 88, kcal: 0, weather: 'clear', cardsToday: 0 });
+      modal = null;
       run.call('actSleep');
+      // One deck: the card is on the table in the night, and the morning waits behind it.
+      if (run.state.morning) {
+        if (modal!.includes('brokenTooth')) { asked += 1; run.call('resolveCardChoice', 'brokenTooth', choice); }
+        run.call('nightCheck');
+      }
       if (run.state._nightNotes) { run.call('finishNight', run.state._nightNotes); run.state._nightNotes = null; }
       if (run.state._pendingCard?.id === 'brokenTooth') { asked += 1; run.state._pendingCard = null; run.call('resolveCardChoice', 'brokenTooth', choice); }
     }
@@ -990,35 +996,5 @@ describe('more than twelve meat needs a food cache (D-145)', () => {
     expect(q).toHaveLength(1);
     expect(q[0]!.n).toBe(12);
     expect(notes.join()).toContain('what lay on the ground');
-  });
-});
-
-describe('the pack at the edge of the light (D-146)', () => {
-  const night = (rules: Readonly<RuleSet>) => {
-    const run = start(rules);
-    Object.assign(run.state, { day: 9, hour: 22 });
-    return run;
-  };
-  it('never turns up in v12, nor before day 6', () => {
-    const card = (run: Run) => (run.call('deckCard', 'wolves') as { trigger: () => boolean }).trigger();
-    expect(card(night(V12_RULES))).toBe(false);
-    const run = night(TAPOUT_RULES);
-    expect(card(run)).toBe(true);
-    run.state.day = 5;
-    expect(card(run)).toBe(false);
-  });
-  it('costs four firewood to keep them off till dawn', () => {
-    const run = night(TAPOUT_RULES);
-    run.state.stock.firewood = 9;
-    run.call('resolveCardChoice', 'wolves', 0);
-    expect(run.state.stock.firewood).toBe(5);
-    expect(modal).toContain('count what');
-  });
-  it('gets at the rack when there are no walls to trust', () => {
-    const run = night(TAPOUT_RULES);
-    Object.assign(run.state, { structure: 0, rackTier: 1 });
-    run.call('resolveCardChoice', 'wolves', 1);
-    expect(run.state.rackTier).toBe(0);
-    expect(modal).toContain('taken apart');
   });
 });

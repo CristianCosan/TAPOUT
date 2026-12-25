@@ -24,7 +24,7 @@ export function actForage(){
   const cost = TUNING.costs.forageE;
   if (!spend(cost,hrs,true,'o')) return;
   const winterPenalty = S.winter ? 0.22 : 0;
-  const pFail = 0.28 + 0.06*S.forageDep - (S.berryPicker?0.08:0) + winterPenalty;
+  const pFail = 0.28 + 0.06*S.forageDep - (S.berryPicker?0.08:0) - (S.berryEye?0.1:0) + winterPenalty;
   if (rand() < pFail) log((S.winter ? 'Nothing. ' : 'Nothing. ') + (S.winter ? 'The ground is frozen and bare - little left to find this deep into the season.' : (S.forageDep >= 4 ? 'The ground near camp is picked clean.' : 'The search turns up nothing edible.')), 'bad');
   else {
     const r = rand();

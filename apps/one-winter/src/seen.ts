@@ -109,7 +109,8 @@ export function lookNow(): Look {
     site,
     seed,
     day: V.day,
-    hour: V.hour,
+    // A card in the night happens in the night, whatever the clock already says.
+    hour: V.cardHour ?? V.hour,
     dawn,
     dusk,
     season,
@@ -121,7 +122,7 @@ export function lookNow(): Look {
     temp: T.ambientTempC(false),
     fog: foggy ? 1 : 0,
     moon: (((V.day + (seed % 29)) % 29.5) + 29.5) % 29.5 / 29.5,
-    aurora: V.weather === 'clear' && V.aweLastDay > 0 && V.day - V.aweLastDay <= 1 && (V.aweSeen ?? []).at?.(-1) === 'aurora',
+    aurora: G.VW?.scene?.id === 'aurora' || V.weather === 'clear' && V.aweLastDay > 0 && V.day - V.aweLastDay <= 1 && (V.aweSeen ?? []).at?.(-1) === 'aurora',
     camp: campNow(),
     lines: (V.lineList ?? []).length,
     net: !!V.net?.built,

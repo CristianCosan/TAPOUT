@@ -65,7 +65,7 @@ export function seeAgain(): void {
   }
 }
 export const lookShown = (): Look | null => look;
-export const busy = (): boolean => !!him.job;
+export const busy = (): boolean => !!him.job || !!G.SOON;
 
 export function walkTo(x: number, y?: number): void {
   if (him.job) return;
@@ -251,7 +251,10 @@ export function frame(ms: number): void {
   cardPicture(ms);
 }
 
-/** The small picture on top of a card: the scene behind it, cut close round him, still moving. */
+/** A card about something far off or high up asks for a wider picture. */
+export const framed: { now: null | (() => { x: number; top: number; w: number } | { l: number; r: number; t: number; b: number } | null) } = { now: null };
+
+/** The small picture on top of a card: the scene behind it, cut close round him and whoever it is about, still moving. */
 const PIC = { c: null as HTMLCanvasElement | null, at: 0 };
 export function pictureFor(card: HTMLElement): void {
   const c = document.createElement('canvas');
@@ -275,7 +278,11 @@ function cardPicture(ms: number): void {
     c.width = Math.round(w * d);
     c.height = Math.round(h * d);
   }
-  const ww = 660, wh = (ww * h) / w, mid = him.eye === null || Math.abs(him.eye - him.x) > 240 ? him.x : him.eye, wx = clamp(mid - ww / 2, x, x + stage.view.w - ww), wy = clamp(842 - wh, y, y + stage.view.h - wh);
+  // His whole length always, then whatever the card is about, then a little air.
+  const f = framed.now?.() ?? null, k = w / h, far = f && 'w' in f ? f : null, q = f && 'l' in f ? f : null;
+  const b = { l: Math.min(him.x - 60, q?.l ?? 1e9), r: Math.max(him.x + 60, q?.r ?? 0), t: Math.min(him.y - 206, q?.t ?? 1e9), b: Math.max(him.y + 20, q?.b ?? 0) };
+  const ww = Math.min(stage.view.w, stage.view.h * k, far ? far.w : Math.max(620, b.r - b.l + 80, (b.b - b.t) * k)), wh = ww / k;
+  const wx = clamp((far ? far.x : (b.l + b.r) / 2) - ww / 2, x, x + stage.view.w - ww), wy = clamp(far ? far.top : b.b - wh, y, y + stage.view.h - wh);
   c.getContext('2d')!.drawImage(live, (wx - x) * s, (wy - y) * s, ww * s, wh * s, 0, 0, c.width, c.height);
 }
 

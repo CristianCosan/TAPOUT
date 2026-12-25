@@ -6,7 +6,7 @@
 //   --prefix two                    another set of seeds; the targets must hold on both
 //   --before                        the rules as they were on 2026-11-21, without the December fixes
 //   --off a,b                       switch single rules off to see what each one does
-import { KIT_POOL, TAPOUT_RULES, type RuleSet } from '@tapout/core';
+import { KIT_POOL, TAPOUT_RULES, deckIds, type RuleSet } from '@tapout/core';
 import { CAST } from '@tapout/content';
 import { runSolo } from '../parity/lockstep.ts';
 
@@ -37,6 +37,7 @@ const ends: Record<string, number> = {};
 const cards: Record<string, number> = {};
 const lineCounts: Record<string, number> = {};
 const endDays: number[] = [], choices: number[] = [], repeats: number[] = [], decisions: number[] = [];
+let quietDays = 0, middleDays = 0;
 let forced = 0, wavered = 0, cracked = 0, promises = 0, late = 0, days = 0, hurtDays = 0, ill = 0, bigGame = 0, nobodyLeft = 0;
 
 for (let i = 0; i < seeds; i += 1) {
@@ -79,6 +80,9 @@ for (let i = 0; i < seeds; i += 1) {
     }
   }
   for (const id of mine) cards[id] = (cards[id] ?? 0) + 1;
+  // Days 8 to 20 on which the story had nothing to say.
+  const told = new Set((S.cardHistory ?? []).map((c: { day: number }) => c.day));
+  for (let d = 8; d <= Math.min(20, run.finalDay - 1); d += 1){ middleDays += 1; if (!told.has(d)) quietDays += 1; }
   choices.push(dealt / run.finalDay);
   const total = Object.values(seen).reduce((a, b) => a + b, 0);
   if (total) repeats.push(1 - Object.keys(seen).length / total);
@@ -102,6 +106,7 @@ for (const day of [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28]) {
 }
 out();
 out(`cards seen, share of runs: ${Object.entries(cards).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${pct(n)}`).join(', ')}`);
+out(`never or hardly seen (under 5% of runs): ${deckIds().filter((id) => (cards[id] ?? 0) < seeds * 0.05).map((id) => `${id} ${pct(cards[id] ?? 0)}`).join(', ') || 'none'} · days 8 to 20 without a story card: ${((100 * quietDays) / Math.max(1, middleDays)).toFixed(0)}%`);
 out('most repeated lines:');
 for (const [text, n] of Object.entries(lineCounts).sort((a, b) => b[1] - a[1]).slice(0, 12)) out(`  ${(n / seeds).toFixed(1)} a run  ${text.slice(0, 130)}`);
 

@@ -858,7 +858,7 @@ function panelPass(){
     r = S.stove ? [false,'built (a fire lasts the night)'] : !stoveReady() ? [false,'once the shelter is a Framed hut, or the dugout is roofed'] : gate(STOVE.e, STOVE.h, S.stock.rocks >= STOVE.rocks && S.stock.clay >= STOVE.clay, `need ${STOVE.rocks} rocks + ${STOVE.clay} clay`, `−{c}⚡ · ${durTxt(STOVE.h)} · ${STOVE.rocks} rocks + ${STOVE.clay} clay · a fire lasts the night`, 'h');
     setBtn('a-stove', r[0], r[1]);
   }
-  r = S.confessedToday ? [false,'said your piece today'] : gate(2,0.5,true,'',`−{c}⚡ · ${durTxt(0.5)} · get something off your chest`);
+  r = S.confessedToday ? [false, (S.cameraOffUntil || 0) >= S.day ? 'you left it off' : 'said your piece today'] : gate(2,0.5,true,'',`−{c}⚡ · ${durTxt(0.5)} · get something off your chest`);
   setBtn('a-confess', r[0], r[1]);
   $('a-confess').classList.toggle('glow', !!S.confessPrompt && !S.confessedToday);
   r = S.treeMarkedToday ? [false,'marked today'] : gate(1,0.0833,true,'',`−{c}⚡ · ${durTxt(0.0833)} · ${S.treeMarkStreak||0}-day streak`);

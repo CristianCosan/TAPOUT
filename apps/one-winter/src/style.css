@@ -1471,7 +1471,7 @@ button.set:hover {
 }
 :root:not([data-shape='wide']) .modal {
   place-items: end center;
-  background: linear-gradient(rgba(20, 25, 28, 0.1) 25%, rgba(20, 25, 28, 0.9) 52%);
+  background: linear-gradient(rgba(20, 25, 28, 0) 42%, rgba(20, 25, 28, 0.9) 53%);
   padding: 0;
 }
 :root:not([data-shape='wide']) .card {

@@ -1,5 +1,6 @@
 import { startCine } from './cine.ts';
-import { btn, cardEl, closeModal, openModal } from './dom.ts';
+import { openAgain } from './actions.ts';
+import { btn, cardEl, closeModal, modalEl, openModal } from './dom.ts';
 import { forgetFalls } from './fall.ts';
 import { flyover } from './fly.ts';
 import { refresh } from './hud.ts';
@@ -7,7 +8,7 @@ import { KIT_UNLOCK, PICK, kitDo, kitIcon, kitName } from './kit.ts';
 import { levelName, levelOf, levelPick, levelRows } from './levels.ts';
 import { ensureScene, prefetch } from './map.ts';
 import { WINTERS } from './numbers.ts';
-import { SES, T, blankS, loadX, saveX, syncS, owDeck } from './run.ts';
+import { SES, T, blankS, loadX, saveX, syncS } from './run.ts';
 import { startSound } from './sound.ts';
 import { G, R } from './state.ts';
 import { onView } from './view.ts';
@@ -16,7 +17,7 @@ import { LEFT, WXL, hhmm } from './words.ts';
 
 export function newRun() {
   const L = levelPick();
-  G.OWX = { mapSeed: 1 + ((R() * 999983) | 0), felled: [], flags: {}, season: L.season, winter: L.winter, deck: owDeck(), used: [], events: [] };
+  G.OWX = { mapSeed: 1 + ((R() * 999983) | 0), felled: [], flags: {}, season: L.season, winter: L.winter };
   G.S = blankS();
   G.V = null;
   G.VW = null;
@@ -142,14 +143,18 @@ export function startRun(kit) {
   startCine(() => flyover(first, () => refresh()));
 }
 export function resume() {
+  // The map, the winter and the open window first: continuing the run saves them again at once.
+  G.OWX = loadX() || { mapSeed: 1 + ((R() * 999983) | 0), felled: [], flags: {}, season: 1, winter: WINTERS[0].id };
+  delete G.OWX.flags.introStage;
+  const open = G.OWX.open;
+  // No day has turned: without this the title's day 1 against your day 9 would play a morning you already had.
+  G.S = { ...blankS(), day: 0 };
   if (!SES.continueRun()) {
     SKIP.saved = true;
     newRun();
     intro();
     return;
   }
-  G.OWX = loadX() || { mapSeed: 1 + ((R() * 999983) | 0), felled: [], flags: {}, season: 1, winter: WINTERS[0].id };
-  delete G.OWX.flags.introStage;
   G.S = blankS();
   syncS();
   forgetFalls();
@@ -159,5 +164,12 @@ export function resume() {
   G.V12M = false;
   refresh();
   onView();
-  if (!G.VW.modal && !G.VW.endScreen) flyover([[`Day ${G.V.day}`, `${hhmm(G.V.hour)} · ${WXL()} · ${LEFT()}`]], () => refresh());
+  if (open) {
+    G.OWX.open = open;
+    saveX();
+  }
+  if (!G.VW.modal && !G.VW.endScreen) flyover([[`Day ${G.V.day}`, `${hhmm(G.V.hour)} · ${WXL()} · ${LEFT()}`]], () => {
+    refresh();
+    if (open && modalEl.hidden) openAgain();
+  });
 }

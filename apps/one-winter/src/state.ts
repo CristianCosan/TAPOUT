@@ -3,14 +3,6 @@ import type { Loose } from './loose.ts';
 import { loadMeta, loadPrefs, type Prefs } from './prefs.ts';
 
 export const R = Math.random;
-export function shuffle<T>(a: T[]): T[] {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = (R() * (i + 1)) | 0;
-    [a[i], a[j]] = [a[j]!, a[i]!];
-  }
-  return a;
-}
-
 export type { Loose } from './loose.ts';
 interface Shown {
   SEED: number;
@@ -40,8 +32,8 @@ interface Shown {
   V12M: boolean;
   LASTRES: number;
   ENDSHOWN: boolean;
-  OWCARD: boolean;
-  NIGHTCH: number;
+  /** A card is on its way: first he sees what the job gave him. */
+  SOON: number;
 }
 
 export const G: Shown = {
@@ -66,6 +58,5 @@ export const G: Shown = {
   V12M: false,
   LASTRES: 0,
   ENDSHOWN: false,
-  OWCARD: false,
-  NIGHTCH: 0,
+  SOON: 0,
 };

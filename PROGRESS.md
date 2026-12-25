@@ -86,7 +86,21 @@ runs through the real screen. The slowest test file is now four that run side by
 Checked: 251 tests, parity 10 of 10 and 6 of 6, eight whole runs through the real screen in three shapes with nothing
 wrong, voices heard in three runs, pictures in `docs/pictures/stage-6/`.
 
-Known, and next: the page's own story cards are not saved and can leave a dead button behind. Stage 7 moves every card
-into the rules, where they are saved with the run.
+## Stage 7 · One deck, sixty-five cards · done 25 December 2026
 
-Next: stage 7, one deck.
+Done: the two separate card systems are one (`packages/core/src/v12/deck.ts`, words and prices in
+`packages/content/src/deck.ts`). A card can come when you wake, when you arrive somewhere, after a job, at dusk and in the
+night. At most three a day, three hours apart, never two heavy ones in a day, and never for opening and closing things. A
+night card comes before the morning, at a night hour, with the night in the picture, and the morning waits behind it.
+Ten cards are the brief's, to the letter. The 22 old ones have new words, the page's own were rewritten, three are new
+(Roger's button, your father's tag, eight notes on the flute). Two were the same story twice and are gone. Every answer
+leans him one way, every answer has its own page, and an answer you can't give (no mace, no pot) isn't shown. Each run
+leaves some of the everyday ones out, so no card is in every run. `stormPush`, `bloodTrailDusk` and `fox` can come now.
+After a job you first see what it gave, then the card. An owl, a lynx, the drone, a flare, a plane and the light across the
+lake are drawn, so whatever a card is about can be seen. Cards are saved with the run, so the dead button is gone.
+Found on the way and fixed: "Continue" rolled new woods and could change your winter, and played a morning you already
+had; and a building window you had open now comes back too.
+Checked: 17 new tests, parity unchanged, about 1.5 cards a day, 3 to 5% of the days 8 to 20 without one, and whole runs
+through the real screen, closed and opened again on the way.
+
+Next: stage 8, the writing.

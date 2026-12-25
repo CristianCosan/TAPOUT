@@ -4,7 +4,7 @@ import { CUT, FIRE, FUR, GRASS, HARE, INK, LAKE, PINE, SNOW, WOOD, clamp, css, d
 import { bend } from './man.ts';
 
 export type Beast =
-  | 'marten' | 'raven' | 'jay' | 'wolverine' | 'fox' | 'hare' | 'grouse' | 'duck' | 'beaver' | 'squirrel' | 'deer' | 'moose' | 'wolves' | 'grizzly';
+  | 'marten' | 'raven' | 'jay' | 'wolverine' | 'fox' | 'hare' | 'grouse' | 'duck' | 'beaver' | 'squirrel' | 'deer' | 'moose' | 'wolves' | 'grizzly' | 'owl' | 'lynx';
 
 export interface Act {
   /** Seconds, for breath, ears and tails. */
@@ -31,7 +31,7 @@ export function beastOf(species: string | undefined): Beast | null {
 /** Half the width and the height each needs above its feet. */
 export const ROOM: Record<Beast, readonly [number, number]> = {
   marten: [90, 80], raven: [90, 90], jay: [50, 60], wolverine: [110, 90], fox: [115, 90], hare: [70, 80], grouse: [70, 80], duck: [70, 60], beaver: [110, 70], squirrel: [50, 60],
-  deer: [170, 230], moose: [260, 330], wolves: [330, 130], grizzly: [260, 230],
+  deer: [170, 230], moose: [260, 330], wolves: [330, 130], grizzly: [260, 230], owl: [90, 100], lynx: [110, 130],
 };
 
 const DEER = mix(mix(GRASS, FIRE, 0.4), INK, 0.2), MOOSE = mix(mix(WOOD, FIRE, 0.12), INK, 0.4), REDFOX = mix(FIRE, INK, 0.1), MARTEN = mix(mix(WOOD, FIRE, 0.3), INK, 0.1), WOLVERINE = mix(mix(WOOD, FIRE, 0.1), INK, 0.46);
@@ -317,6 +317,110 @@ function hunter(g: Pen, kind: 'marten' | 'wolverine' | 'fox', a: Act): void {
   g.restore();
   if (a.shot) arrow(g, 0, -K.sh - 4, 0.5, 40);
   g.restore();
+}
+
+/** The great grey: a barrel with a face like a dish, and it only ever turns the face. */
+function owl(g: Pen, a: Act): void {
+  const c = mix(STONEGREY, WOOD, 0.22), pale = mix(c, SNOW, 0.55), fly = a.gait > 0, turn = fly ? 0 : a.habit > 0 ? wave(a.habit, 1) * 0.9 : wave(a.t, 11) * 0.55, blink = now(a.t, 6.5, 0.24);
+  if (fly) {
+    soft(g, [[-30, -10], [-12, -20], [12, -20], [20, -12], [8, -4], [-16, -4]]);
+    fillEdge(g, c, 0.6, 1.4);
+    wings(g, -2, -14, 52, 36, c, a.t, 0.9);
+    dot(g, 18, -15, 9, 9);
+    fillEdge(g, pale, 0.5, 1.2);
+    return;
+  }
+  path(g, [[-9, -10], [-13, 14], [-3, 16], [3, -6]]);
+  fillEdge(g, mix(c, INK, 0.22), 0.55, 1.3);
+  soft(g, [[-19, -8], [-21, -34], [-13, -54], [4, -58], [17, -48], [19, -24], [13, -5], [-4, 0]]);
+  fillEdge(g, c, 0.6, 1.6);
+  inside(g, () => {
+    for (let i = 0; i < 16; i++) line(g, [[-15 + (i % 5) * 7.5, -44 + Math.floor(i / 5) * 13], [-14 + (i % 5) * 7.5, -36 + Math.floor(i / 5) * 13]], 1.8, css(INK, 0.3));
+  });
+  const x = 1 + turn * 9, w = 19 - Math.abs(turn) * 5;
+  dot(g, x, -62, w, 18);
+  fillEdge(g, mix(c, SNOW, 0.18), 0.6, 1.6);
+  for (const [r, k] of [[15, 0.3], [11, 0.24], [7, 0.2]] as const) for (const s of [-1, 1]) {
+    g.strokeStyle = css(INK, k);
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.ellipse(x + s * w * 0.42 + turn * 2, -62, r * 0.52, r * 0.72, 0, 0, 6.283);
+    g.stroke();
+  }
+  for (const s of [-1, 1]) {
+    const ex = x + s * w * 0.4 + turn * 3;
+    dot(g, ex, -64, 3.7, 3.7 * (1 - blink * 0.92));
+    g.fillStyle = css(mix(FIRE, SNOW, 0.45));
+    g.fill();
+    dot(g, ex + turn, -64, 1.8, 1.8 * (1 - blink * 0.92));
+    g.fillStyle = css(INK);
+    g.fill();
+  }
+  path(g, [[x + turn * 4 - 2.4, -59], [x + turn * 4 + 2.4, -59], [x + turn * 4, -52]]);
+  fillEdge(g, mix(FIRE, SNOW, 0.35), 0.5, 0.9);
+  // The white bow tie.
+  for (const s of [-1, 1]) line(g, [[x + turn * 3, -49], [x + turn * 3 + s * 7, -47]], 3, css(SNOW, 0.9));
+  for (const s of [-5, 5]) line(g, [[s, -3], [s, 2]], 3.4, css(mix(INK, c, 0.4)));
+}
+/** Sitting with its feet together: all legs, ruff and ear tufts. */
+function lynx(g: Pen, a: Act): void {
+  const c = mix(mix(mix(WOOD, GRASS, 0.55), INK, 0.12), SNOW, (a.white ?? 0) * 0.2), dark = mix(c, INK, 0.3), blink = now(a.t, 5.2, 0.22), ear = now(a.t, 3.7, 0.3) * 0.35, gait = a.gait;
+  if (gait) legs(g, { len: 62, sh: 58, hh: 62, w: 9, foot: 11, c, step: 21, hoof: false }, phases(a.gone, 74, gait), gait);
+  const up = gait ? 0 : 1;
+  if (up) {
+    path(g, [[-33, -13], [-48, -15], [-49, -7], [-33, -5]]);
+    fillEdge(g, dark, 0.55, 1.2);
+    soft(g, [[-38, 0], [-41, -24], [-29, -45], [-8, -49], [6, -26], [2, 0]]);
+    fillEdge(g, c, 0.6, 1.6);
+    haunch(g, -20, -17, 17, 18);
+    soft(g, [[-22, -36], [-10, -64], [8, -80], [23, -74], [25, -48], [21, -24], [6, -16], [-12, -20]]);
+    fillEdge(g, c, 0.6, 1.6);
+    for (const k of [0, 1]) {
+      limb(g, [[12 + k * 9, -42], [13 + k * 9, -20], [14 + k * 9, -4]], 10, k ? c : mix(c, INK, 0.2), 0.5, 1.3);
+      dot(g, 18 + k * 9, -4, 8, 4.6);
+      fillEdge(g, k ? c : mix(c, INK, 0.2), 0.5, 1.2);
+    }
+    dot(g, -4, -4, 13, 4.8);
+    fillEdge(g, c, 0.5, 1.2);
+  } else {
+    soft(g, [[-42, -58], [-34, -78], [0, -76], [32, -82], [42, -64], [34, -48], [0, -44], [-34, -46]]);
+    fillEdge(g, c, 0.6, 1.6);
+    path(g, [[-40, -68], [-56, -66], [-54, -58], [-40, -58]]);
+    fillEdge(g, dark, 0.55, 1.2);
+  }
+  const spots: Pt[] = up ? [[-29, -30], [-20, -38], [-12, -28], [-27, -16], [-4, -54], [4, -62], [-2, -40], [8, -46]] : [[-30, -66], [-18, -60], [-6, -68], [8, -60], [20, -68], [-24, -54], [2, -54]];
+  for (const [x, y] of spots) {
+    dot(g, x, y, 2.2, 1.7);
+    g.fillStyle = css(INK, 0.24);
+    g.fill();
+  }
+  const hx = up ? 20 : 48, hy = up ? -90 : -86;
+  for (const s of [-1, 1]) {
+    g.save();
+    g.translate(hx - 1 + s * 9, hy - 11);
+    g.rotate(s * (0.2 + (s > 0 ? ear : 0)));
+    path(g, [[-6, 3], [-1, -15], [6, 3]]);
+    fillEdge(g, s > 0 ? c : dark, 0.55, 1.2);
+    line(g, [[-1, -13], [-1.6, -25]], 2, css(INK, 0.9));
+    g.restore();
+  }
+  // The ruff, then the face in it.
+  soft(g, [[hx - 17, hy - 8], [hx - 4, hy - 16], [hx + 13, hy - 12], [hx + 19, hy], [hx + 15, hy + 15], [hx + 5, hy + 12], [hx - 6, hy + 18], [hx - 17, hy + 11]]);
+  fillEdge(g, mix(c, SNOW, 0.2), 0.55, 1.6);
+  for (const s of [-1, 1]) line(g, [[hx + 2 + s * 13, hy + 4], [hx + 1 + s * 11, hy + 13]], 2.2, css(INK, 0.6));
+  soft(g, [[hx - 6, hy + 2], [hx + 3, hy - 2], [hx + 12, hy + 2], [hx + 11, hy + 9], [hx + 3, hy + 11], [hx - 5, hy + 9]]);
+  g.fillStyle = css(SNOW, 0.9);
+  g.fill();
+  for (const s of [-1, 1]) {
+    dot(g, hx + 3 + s * 6.4, hy - 3, 3, 2.7 * (1 - blink * 0.9));
+    g.fillStyle = css(mix(FIRE, SNOW, 0.42));
+    g.fill();
+    dot(g, hx + 3.6 + s * 6.4, hy - 3, 1.2, 2.3 * (1 - blink * 0.9));
+    g.fillStyle = css(INK);
+    g.fill();
+  }
+  path(g, [[hx + 0.6, hy + 2.4], [hx + 6, hy + 2.4], [hx + 3.4, hy + 5.6]]);
+  fillEdge(g, mix(FIRE, INK, 0.4), 0.5, 0.8);
 }
 
 function hare(g: Pen, a: Act): void {
@@ -717,10 +821,12 @@ export function drawBeast(g: Pen, b: Beast, a: Act): void {
     case 'beaver': return beaver(g, a);
     case 'wolves': return wolves(g, a);
     case 'grizzly': return grizzly(g, a);
+    case 'owl': return owl(g, a);
+    case 'lynx': return lynx(g, a);
   }
 }
 export const beastShadow = (g: Pen, b: Beast): void => {
-  const r = { marten: 30, raven: 16, jay: 9, wolverine: 44, fox: 38, hare: 25, grouse: 18, duck: 0, beaver: 0, squirrel: 13, deer: 66, moose: 104, wolves: 0, grizzly: 118 }[b];
+  const r = { marten: 30, raven: 16, jay: 9, wolverine: 44, fox: 38, hare: 25, grouse: 18, duck: 0, beaver: 0, squirrel: 13, deer: 66, moose: 104, wolves: 0, grizzly: 118, owl: 0, lynx: 40 }[b];
   if (r) shade(g, 0, 2, r, Math.max(3, r * 0.12), 0.22);
 };
 export const FURS = { DEER, MOOSE, REDFOX, MARTEN, WOLVERINE, FUR };

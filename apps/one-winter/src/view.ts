@@ -5,14 +5,12 @@ import { justFell } from './fall.ts';
 import { flyover } from './fly.ts';
 import { refresh } from './hud.ts';
 import { popResult } from './floats.ts';
-import { showOWCard } from './nightcards.ts';
-import { SES, T, save, saveX, syncS } from './run.ts';
+import { SES, T, save, syncS } from './run.ts';
 import { music } from './sound.ts';
 import { noticeThoughts } from './think.ts';
 import { G } from './state.ts';
 import { LEFT, WXL, hhmm } from './words.ts';
 
-const LAST: { modal: string | null } = { modal: null };
 export function onView() {
   const before = G.S ? G.S.day : 0;
   syncS();
@@ -30,20 +28,21 @@ export function onView() {
   }
   if (G.V.day > before && before > 0) {
     G.PENDFLY = true;
-    G.NIGHTCH = 0;
-  }
-  if (G.VW.modal && G.PENDFLY && (G.VW.modal.match(/onclick=/g) || []).length >= 2 && G.VW.modal !== LAST.modal) G.NIGHTCH++;
-  LAST.modal = G.VW.modal;
-  if (G.OWCARD && G.VW.endScreen) G.OWCARD = false;
-  if (G.OWCARD && !G.VW.modal) {
-    refresh();
-    save();
-    return;
   }
   refresh();
   save();
   if (G.VW.modal) {
-    showV12();
+    const r = G.VW.result;
+    if (r && r.id !== G.LASTRES && G.VW.scene?.kind === 'card' && !G.PENDFLY) {
+      // What the job gave him goes up first; then whatever happened next.
+      G.LASTRES = r.id;
+      popResult(r);
+      clearTimeout(G.SOON);
+      G.SOON = window.setTimeout(() => {
+        G.SOON = 0;
+        if (G.VW?.modal) showV12();
+      }, 1100);
+    } else if (!G.SOON) showV12();
   } else if (G.V12M) {
     G.V12M = false;
     stopScene();
@@ -58,11 +57,6 @@ export function onView() {
     return;
   }
   if (G.PENDFLY && !G.VW.modal && !G.FLY && !G.CINE) {
-    if (!G.NIGHTCH && G.OWX.cardDay !== G.V.day && !G.V.over) {
-      G.OWX.cardDay = G.V.day;
-      saveX();
-      if (showOWCard()) return;
-    }
     G.PENDFLY = false;
     dayFly();
   }

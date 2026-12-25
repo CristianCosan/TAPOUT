@@ -5,14 +5,15 @@
 // The bot draws from its own seeded stream, never from the game's, so its choices cannot
 // disturb the parity of the two simulations.
 
-import { BOOK } from '@tapout/content';
-import { actionPanel, createRngState, nextFloat, rationsLeft, restoreRun, setBook, setPresenter, snapshotRun, startRun, type RngState, type RuleSet, type Run, type RunCast } from '@tapout/core';
+import { BOOK, DECK, RETOLD } from '@tapout/content';
+import { actionPanel, createRngState, nextFloat, rationsLeft, restoreRun, setBook, setDeck, setPresenter, snapshotRun, startRun, type RngState, type RuleSet, type Run, type RunCast } from '@tapout/core';
 import { loadLegacyGame, plain, resolveRunOptions, type LegacyGame, type LegacyStartOptions } from '../legacy/legacy-game.ts';
 import { modalButtons, parseHandler } from '@tapout/core';
 import { firstDifference, type Divergence } from './parity.ts';
 
 // What the player reads: with v12's rules on, none of it is ever asked for.
 setBook(BOOK);
+setDeck(DECK, RETOLD);
 
 export interface Decision {
   /** A v12 inline handler, e.g. `actFirewood()` or `hideModal(); resolveCardChoice('heyBear',1)`. */
@@ -82,6 +83,8 @@ export class PortSide {
       else if (call.fn === 'skipTypewriter') continue;
       else this.run.call(call.fn, ...call.args);
     }
+    // As the page does: with nothing left on the screen, the run may have something to say (the dark, midnight, a card).
+    if (!this.modal && this.run.rules.sirNights) this.run.call('nightCheck');
   }
 }
 

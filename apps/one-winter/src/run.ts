@@ -1,6 +1,6 @@
 import { T } from './engine.ts';
 import { N, WINTERS, seasonMods } from './numbers.ts';
-import { G, R, shuffle } from './state.ts';
+import { G } from './state.ts';
 import { noEmo } from './words.ts';
 
 export const land = () => (G.S && G.S.land) || { season: 'autumn', snow: 0, ice: 0 };
@@ -115,14 +115,6 @@ export function syncS() {
   }
   G.S.iceDay = G.S.land.ice > 0 ? 1 : 999;
   G.S.rivals = new Array(T.rivalsShown()).fill('');
-  if (!G.OWX.deck) {
-    G.OWX.deck = owDeck();
-    G.OWX.used = [];
-    G.OWX.events = [];
-  }
-  G.S.deck = G.OWX.deck;
-  G.S.used = G.OWX.used;
-  G.S.events = G.OWX.events;
   G.S.felled = G.OWX.felled;
   G.S.flags = G.OWX.flags;
   G.S.mapSeed = G.OWX.mapSeed;
@@ -140,28 +132,4 @@ export function save() {
     if (G.V) G.OWX.day = G.V.day;
     saveX();
   }
-}
-export function owDeck() {
-  return shuffle([
-    'cache',
-    'wolves',
-    'moose',
-    'aurora',
-    'boots',
-    'kerry',
-    'dream',
-    'flare',
-    'mouse',
-    'snareNight',
-    'ice',
-    'dream2',
-    'owl',
-    'radio',
-    'fever',
-    'stars',
-    'wolverine',
-    'fire2',
-    'thaw',
-    ...['lynx', 'plane', 'chocolate', 'silence'].filter(() => R() < 0.35),
-  ]);
 }

@@ -200,6 +200,7 @@ export { roundDisplay, hh, duskHour, dawnHour } from './v12/helpers.ts';
 export function setRivalNews(on: boolean): void {
   setSettings({ ...SETTINGS, showRivalNews: on });
 }
+export { setDeck, deckIds, deckSize, type CardChoice, type CardOutcome, type CardText, type DeckCard, type Fx, type Lean, type Moment, type Retold } from './v12/deck.ts';
 export { setBook, type Book, type Line, type When } from './v12/book.ts';
 export { readScene, type Scene, type SceneChoice, type SceneLine } from './v12/scene.ts';
 export { liveModifiers } from './v12/modifiers.ts';

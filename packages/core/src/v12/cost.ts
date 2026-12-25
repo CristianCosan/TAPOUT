@@ -10,6 +10,7 @@ import { LATE_UPGRADES, TARP_STAGE, TUNING } from './tuning.ts';
 import { lateBuilt } from './late.ts';
 import { RULES } from './rules.ts';
 import { levelTempC } from './level.ts';
+import { goodLightMul } from './deck.ts';
 import { nightEnergyMul } from './nights.ts';
 import { wearing } from './gear.ts';
 // ============================== time, cost & injury engine ==============================
@@ -38,6 +39,7 @@ export function eCost(base?, tags=''){
   if (S.injury && S.injury.type === 'wrist' && tags.includes('h')) v = Math.round(v*1.5);
   if (shiveringActive() && (tags.includes('o')||tags.includes('w')||tags.includes('h'))) v = Math.round(v * TUNING.shivering.energyMul);
   const nm = nightEnergyMul(); if (nm !== 1) v = Math.round(v * nm);
+  const gl = goodLightMul(tags); if (gl !== 1) v = Math.round(v * gl);
   return v;
 }
 export function eTime(base?, tags=''){

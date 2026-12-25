@@ -4,6 +4,7 @@
 
 import { rand } from './runtime.ts';
 import { berryCount, cookedMealSpoiled, discardSpoiledBerries, discardSpoiledMeat, meatCount, oldestBerriesSpoiled, oldestMeatSpoiled, spoilageSting, takeBerries, takeMeat } from './food.ts';
+import { mealMeat } from './deck.ts';
 import { clamp, nowAbs, pick } from './helpers.ts';
 import { homeConfess, homeSit } from './home.ts';
 import { hasTrait } from './interior.ts';
@@ -113,7 +114,7 @@ export function actCookMeal(){
 export function doCookMeal(){
   const knifeMul = hasKit('knife') ? 0.75 : 1;
   if (!spendOrDebt(4, 0.25*knifeMul)) return false;
-  takeMeat(2); S.water -= 2;
+  takeMeat(mealMeat(2)); S.water -= 2;
   S.cookedMeal = {abs: nowAbs()};
   S.morale = clamp(S.morale + 2);
   S.consecutiveSmokedOnlyDays = 0;

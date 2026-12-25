@@ -7,7 +7,9 @@ import { runSolo } from './lockstep.ts';
 
 // Third-person lines that are about someone else, not the player.
 const ALLOWED = [/Let him have it/, /He looks like a Roger/, /seen bolder men/,
-  /Dan," he says/, /^"Well," he says/, /he switches it off/, /comes up the stones with his bag/, /takes his hat off/, /^He gives nothing away|He is up there\. He watches|what he made of it|he complained about it|on his snag/, /He'll ask/, /<div class="wsub">He /];
+  /Dan," he says/, /^"Well," he says/, /he switches it off/, /comes up the stones with his bag/, /takes his hat off/, /^He gives nothing away|He is up there\. He watches|what he made of it|he complained about it|on his snag/, /He'll ask/, /<div class="wsub">He /,
+  // The deck's own people: the face in the water, a father, a rival on the far shore, Roger, and the man in the dream.
+  /^(🎴 )?He agrees\.$/, /^His capitals lean/, /^He's planing a board/, /^Leave him something back$/, /^He says something back\.$/, /hold it for him\.$/, /steps off behind him\.$/, /^He is up there\.$/];
 /** What a player reads: the page's own copy of a scene's parts is the same words again. */
 const readable = (html: string): string => html.replace(/data-scene="[^"]*"/, '').replace(/<\/(div|h3|li|button)>/g, '\n').replace(/<[^>]+>/g, '');
 

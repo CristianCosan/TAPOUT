@@ -31,7 +31,10 @@ export function keyNumbers() {
 export function keyBtns() {
   return [...cardEl.querySelectorAll<HTMLButtonElement>('.choice,.go')].filter((b) => !b.closest('.seasons')).slice(0, 9);
 }
+/** What must happen whenever one closes. */
+export const onClose: Array<() => void> = [];
 export function closeModal() {
+  onClose.forEach((f) => f());
   modalEl.hidden = true;
   cardEl.classList.remove('wide');
   cardEl.scrollTop = 0;

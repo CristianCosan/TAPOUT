@@ -5,6 +5,7 @@
 import { rand } from './runtime.ts';
 import { rollZeroMoment } from './asks.ts';
 import { WHO_LABEL } from './camp.ts';
+import { goodLightSpent } from './deck.ts';
 import { eCost, eTime, healthCeiling, kcalBurnRate, shiveringActive, settleWarmth, warmthDrainRate, warmthLevel } from './cost.ts';
 import { endGame } from './endings.ts';
 import { clamp, duskHour } from './helpers.ts';
@@ -230,6 +231,7 @@ export function spend(cost?, hrs?, outdoor?, tags='', cap?){
   if (h > 0) tickHours(h, outdoor, tags);
   if (night) S.stress = clamp(S.stress + (fireLit ? TUNING.night.stressPerHourFireLit : TUNING.night.stressPerHour) * h * sensitivityMul());
   if (h > 0) accruePastCurfewDebt(beforeHour, h);
+  goodLightSpent(!!outdoor, h);
   if (outdoor && !partJob) maybeSlip(night, h);
   return true;
 }

@@ -2,6 +2,7 @@ import type { Loose } from './loose.ts';
 import { ACTIONS, doAction, travel } from './actions.ts';
 import { endFly } from './fly.ts';
 import { frame, him, hurry, over, stage, top } from './scene.ts';
+import './sights.ts';
 import './keys.ts';
 import './pointer.ts';
 import './layout.ts';
