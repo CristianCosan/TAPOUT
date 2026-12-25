@@ -1,10 +1,9 @@
-import { PATHS, SECTIONS, entryMap, runEntry, travel } from './actions.ts';
+import { PATHS, SECTIONS, doHere, entryMap, runEntry, travel } from './actions.ts';
 import { clamp } from './art.ts';
 import { $, acts, hud, logEl, modalEl } from './dom.ts';
 import { SCENES, ensureScene } from './map.ts';
-import { drawSideBg, drawSideProps } from './place.ts';
+import { hurry, busy, seeAgain } from './scene.ts';
 import { SES, T, vDusk } from './run.ts';
-import { sfx } from './sound.ts';
 import { G } from './state.ts';
 import { WXL, carryWords, hhmm, noEmo } from './words.ts';
 
@@ -31,9 +30,7 @@ export const BARS = [
 export function refresh() {
   if (!G.S) return;
   G.current = ensureScene(G.S.site);
-  const gctx = $('ground').getContext('2d');
-  gctx.drawImage(drawSideBg(G.S.site), 0, 0);
-  drawSideProps(gctx);
+  seeAgain();
   if (!G.V) {
     $('cDay').textContent = 'DAY 1 · 6:00';
     $('cWx').textContent = '';
@@ -110,8 +107,8 @@ export function refresh() {
       (b) =>
         (b.onclick = () => {
           if (!modalEl.hidden || G.FLY || G.CINE) return;
-          sfx('step');
-          SES.click(b.dataset.on);
+          if (busy()) hurry();
+          doHere(b.dataset.on);
         }),
     );
   // the actions: Sir's sections, one open at a time

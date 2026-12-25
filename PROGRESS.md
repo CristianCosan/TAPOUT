@@ -46,4 +46,15 @@ and one file with the voice inside that opens with a double-click. The dead 3D v
 different yet. Checked: the ten pictures against the ones from stage 2 (only the weather and the random trees moved),
 202 tests, parity 10 of 10, the single file opened from disk with the network off: start button after 0.9 seconds.
 
-Next: stage 4, the man, the light, the seasons.
+## Stage 4 · The man, the light, the seasons · done 25 December 2026
+
+Done: Dan is drawn from nothing, on joints, with a face, two legs, two arms and 29 poses. He walks to what you click,
+works a second or two with the right tool, and what he made is there afterwards. Left alone he goes and sits by the fire.
+His beard grows, the parka hangs looser, wet is darker, snow lies on his shoulders, a bad ankle limps. The three places
+are drawn new in five seasons that follow the run (`seen.ts` turns the state into the picture, so a number and the thing
+it counts can't disagree), with light by the hour, a real dark, a fire that lights what is near it, moon, stars, northern
+lights, rain, fog, storm and three depths of snow. The old drawing code is deleted. Checked: every pose and all three
+places in five seasons at four hours, looked at one by one (`docs/pictures/stage-4/`, made by `scripts/sheets.cjs`);
+real clicks in the page, no errors; one frame takes 3 to 4 milliseconds, a change of season 23.
+
+Next: stage 5, one screen in three shapes.

@@ -1,13 +1,15 @@
 import type { Loose } from './loose.ts';
 import { ACTIONS, doAction, travel } from './actions.ts';
 import { endFly } from './fly.ts';
-import { frame } from './frame.ts';
+import { frame, him, hurry, stage } from './scene.ts';
+import { popsFrom } from './floats.ts';
 import { refresh } from './hud.ts';
 import { prefetch } from './map.ts';
 import { syncS } from './run.ts';
 import { intro, newRun } from './start.ts';
 import { G } from './state.ts';
 
+popsFrom(() => [him.x, him.y - 262, Math.max(1, 0.62 / (stage.view.s / Math.min(2, window.devicePixelRatio || 1)))]);
 export function boot() {
   newRun();
   intro();
@@ -33,6 +35,9 @@ fontsReady.then(boot, boot);
   },
   doAction,
   travel,
+  hurry,
+  him,
+  stage,
   ACTIONS,
   get META() {
     return G.META;

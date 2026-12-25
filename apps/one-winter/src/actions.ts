@@ -1,26 +1,17 @@
 import { btn, cardEl, closeModal, log, modalEl, openModal } from './dom.ts';
-import { P, walkTo } from './figure.ts';
 import { refresh } from './hud.ts';
 import { hasKit } from './kit.ts';
 import { SCENES } from './map.ts';
 import { maybeEvent } from './nightcards.ts';
-import { SP, sideScene, sideSpot, sideTreeAt, sideTreeOf } from './place.ts';
+import { nextTree, placeOf, treeOf } from './places.ts';
 import { SES, T, saveX } from './run.ts';
+import { busy, him, leave, perform, performId, walkTo } from './scene.ts';
+import { ON_THE_SPOT, doingOf, type Doing } from './doing.ts';
 import { sfx } from './sound.ts';
 import { G } from './state.ts';
 import { carryWords, clockStr, durStr, noEmo } from './words.ts';
 
 export const ACTIONS = {};
-export function standing() {
-  const f = sideScene('woods').fell;
-  return f
-    .map((t, i) => i)
-    .filter((i) => !G.S.felled.includes(i))
-    .sort((a, b) => Math.abs(f[a].x - 640) - Math.abs(f[b].x - 640));
-}
-export function treeAt(x, y) {
-  return sideTreeAt(x, y);
-}
 export const SECTIONS = {
   camp: [
     [
@@ -165,40 +156,31 @@ export function spotOf(id) {
   const a = ACTIONS[id];
   if (!a || !a.spot || !G.S || a.site !== G.S.site) return null;
   if (a.spot === 'tree') {
-    if (G.S.site !== 'woods') return null;
-    const i = G.S.target != null ? G.S.target : standing()[0];
-    if (i == null) return null;
-    const t = sideTreeOf(i);
-    return [t.x, t.b - t.h * 0.35, Math.max(40, t.h * 0.25)];
+    const i = G.S.target ?? nextTree(), t = i == null ? null : treeOf(i);
+    return t ? [t.x, t.b - t.h * 0.35, Math.max(40, t.h * 0.25)] : null;
   }
-  if (a.spot === 'cache') {
-    const c = SP.camp.cache;
-    return [c[0], c[1] - 34, 62];
-  }
-  if (a.spot === 'line') {
-    const l = SP.shore.lines;
-    return [(l[0][0] + l[1][0]) / 2 + 40, (l[0][1] + l[1][1]) / 2 - 40, 110];
-  }
-  return sideSpot(a.spot);
+  return placeOf(a.spot);
 }
 export function doAction(id) {
-  if (!G.S || !G.V || G.S.over || !modalEl.hidden || G.FLY || G.CINE) return;
+  if (!G.S || !G.V || G.S.over || !modalEl.hidden || G.FLY || G.CINE || busy()) return;
   const a = ACTIONS[id];
   if (!a || a.site !== G.S.site) return;
   const s = spotOf(id);
-  if (s) walkTo(s);
+  if (s) walkTo(s[0] + (him.x < s[0] ? -1 : 1) * Math.min(76, s[2]));
   spotCard(a);
 }
 export function travel(site) {
-  if (!G.V || G.V.over || !modalEl.hidden || G.V.loc === site || G.FLY || G.CINE) return;
+  if (!G.V || G.V.over || !modalEl.hidden || G.V.loc === site || G.FLY || G.CINE || busy()) return;
   const t = G.VW.hud.get('tab-' + site);
   if (t && t.disabled) return;
   sfx('step');
-  SES.click(`goTo('${site}')`);
-  if (G.V.loc === site && !G.VW.modal) setTimeout(maybeEvent, 900);
+  leave(site, () => {
+    SES.click(`goTo('${site}')`);
+    if (G.V.loc === site && !G.VW.modal) setTimeout(maybeEvent, 900);
+  });
 }
 export function treeClick(i) {
-  if (!G.S || !G.V || G.S.over || !modalEl.hidden || G.FLY || G.CINE) return;
+  if (!G.S || !G.V || G.S.over || !modalEl.hidden || G.FLY || G.CINE || busy()) return;
   if (G.S.site === 'woods') {
     const e = entryMap().get('a-wood');
     if (!e || !e.visible) {
@@ -210,26 +192,21 @@ export function treeClick(i) {
       log(noEmo(e.detail));
       return;
     }
-    const t = sideTreeOf(i);
-    if (t) {
-      walkTo([t.x, t.b, 40]);
-      P.work = 1.3;
-    }
-    const w0 = G.V.stock.wood + G.V.carry.wood;
-    runEntry(e);
-    if (G.VW && G.VW.state.stock.wood + G.VW.state.carry.wood > w0 && !G.OWX.felled.includes(i)) {
-      G.OWX.felled.push(i);
-      saveX();
-      refresh();
-    }
+    const t = treeOf(i), w0 = G.V.stock.wood + G.V.carry.wood;
+    runEntry(e, t ? { at: [t.x + (t.x > 900 ? 58 : -58), Math.max(776, t.b + 40)], face: t.x > 900 ? -1 : 1, pose: 'chop', secs: 2, sound: 'chop' } : undefined, () => {
+      if (G.VW && G.VW.state.stock.wood + G.VW.state.carry.wood > w0 && !G.OWX.felled.includes(i)) {
+        G.OWX.felled.push(i);
+        saveX();
+        refresh();
+      }
+    });
     return;
   }
-  const t = sideScene(G.S.site).mid[i];
-  if (t) walkTo([t.x, t.b, 40]);
-  log(G.S.site === 'camp' ? 'You leave it standing. The trees around camp keep the wind off you.' : 'Spruce, too far from camp to drag.');
+  const t = treeOf(i);
+  if (t) walkTo(t.x);
 }
-export function runEntry(e) {
-  if (!e || !G.V || G.V.over) return;
+export function runEntry(e, how?: Doing, after?: () => void) {
+  if (!e || !G.V || G.V.over || busy()) return;
   if (!e.enabled) {
     if (PATHS[e.id] && T.upgradePath(PATHS[e.id])) {
       buildCard(PATHS[e.id], e);
@@ -259,10 +236,14 @@ export function runEntry(e) {
     jobCard(e.id, noEmo(e.label), e);
     return;
   }
-  P.work = 1.3;
-  sfx(/wood|fell|firewood/i.test(e.onclick) ? 'chop' : 'step');
   closeModal();
-  SES.click(e.onclick);
+  const go = () => {
+    SES.click(e.onclick);
+    after?.();
+  };
+  if (how) perform(how, go);
+  else if (e.id === 'a-wood' && G.S.site === 'woods' && nextTree() != null) treeClick(nextTree());
+  else performId(e.id, go);
 }
 export function entryBtn(e) {
   const b = btn(
@@ -361,14 +342,16 @@ export function jobCard(key, name, e) {
     () => {
       const d0 = G.V.day,
         a0 = JSON.stringify(G.V.acts);
-      P.work = 1.3;
-      sfx(spec.motion === 'chop' ? 'chop' : 'step');
+      const id = key.startsWith('a-') ? key.split('.')[0] : 'a-' + key.split('.')[0];
+      closeModal();
+      perform(doingOf(G.S.site, id), () => {
       SES.click(`actJob('${key}')`);
       if (G.VW.modal || G.VW.endScreen || G.V.day !== d0) return;
       const p2 = T.jobPlan(key);
       if (p2 && p2.done > done && p2.done < p2.of) jobCard(key, name, e);
       else if (JSON.stringify(G.V.acts) !== a0 || !p2) closeModal();
       else jobCard(key, name, e);
+      });
     },
     'choice',
   );
@@ -376,6 +359,11 @@ export function jobCard(key, name, e) {
   cardEl.appendChild(go);
   cardEl.appendChild(btn('Stop for now', closeModal, 'go'));
   openModal();
+}
+/** Eating and drinking: he does it where he stands. */
+export function doHere(on) {
+  const w = ON_THE_SPOT[on];
+  perform(w ? { at: [him.x, him.y], face: him.face, pose: w.pose, secs: w.secs, sound: 'none' } : null, () => SES.click(on));
 }
 export function packCard() {
   const h = G.VW.hud,
@@ -405,8 +393,7 @@ export function packCard() {
       `<b>${t}</b><small>${ht(id)}</small>`,
       () => {
         closeModal();
-        sfx('step');
-        SES.click(on);
+        doHere(on);
       },
       'choice',
     );
@@ -420,7 +407,7 @@ export function packCard() {
         `<b>Eat a ration</b><small>${r} left · +20 food</small>`,
         () => {
           closeModal();
-          SES.click('eatRation()');
+          doHere('eatRation()');
         },
         'choice',
       ),

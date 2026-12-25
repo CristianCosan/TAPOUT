@@ -13,7 +13,7 @@
     "build": "npm run build --workspace @tapout/one-winter",
     "desktop": "npm run start --workspace @tapout/desktop",
     "package:win": "npm run package:win --workspace @tapout/desktop",
-    "typecheck": "tsc -p packages/core && tsc -p packages/content && tsc -p packages/harness && tsc -p apps/one-winter && tsc -p tests",
+    "typecheck": "tsc -p packages/core && tsc -p packages/content && tsc -p packages/harness && tsc -p apps/one-winter && tsc -p apps/one-winter/src/world && tsc -p tests",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck && npm run test",

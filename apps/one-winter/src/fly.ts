@@ -1,10 +1,10 @@
 import { C, H, W, clamp, css } from './art.ts';
 import { $, tip } from './dom.ts';
-import { flakes } from './life.ts';
 import { FIRE, dayCanvas, drawCampProps, drawShoreProps, drawWoodsProps, ensureScene } from './map.ts';
 import { wxNow } from './run.ts';
-import { G } from './state.ts';
+import { G, R } from './state.ts';
 
+const flakes = Array.from({ length: 90 }, () => ({ x: R() * W, y: R() * H, s: 0.4 + R() * 0.8, r: 1 + R() * 2.2 }));
 export const flyEl = $('fly');
 export const fgx = flyEl.getContext('2d');
 export function topShot(kind) {

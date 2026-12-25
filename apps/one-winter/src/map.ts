@@ -1,7 +1,6 @@
 import type { Loose } from './loose.ts';
 import { BEACH, C, CLEAR, DEEP2, DRIFT, FOAM, FUR, GRASS2, H, ICE, ICE2, PATH, PATHSNOW, PEB, SHALLOW, SNOWMID, W, WOOD, blob, capsule, capsuleShadow, clamp, compass, css, fbm, h2, label, mix, mulberry, pathD, pine, rock, shadowBlob, star, stump, vn } from './art.ts';
 import { N } from './numbers.ts';
-import { firePos } from './place.ts';
 import { iceW, land, snowThr } from './run.ts';
 import { G } from './state.ts';
 
@@ -567,7 +566,8 @@ export function drawWoodsStatic(g) {
 export const LEAN = { x: 735, y: 462, w: 84, h: 132 };
 export function drawCampProps(g) {
   const lv = G.S ? G.S.shelter : 0,
-    [fx, fy] = firePos(),
+    fx = FIRE.x,
+    fy = FIRE.y,
     fr = mulberry(3),
     bb = mulberry(21),
     stage = G.S && G.S.flags.introStage != null ? G.S.flags.introStage : 9;

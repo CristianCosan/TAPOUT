@@ -3,7 +3,7 @@ import { bedCine } from './cine.ts';
 import { closeModal } from './dom.ts';
 import { flyover } from './fly.ts';
 import { refresh } from './hud.ts';
-import { popResult } from './life.ts';
+import { popResult } from './floats.ts';
 import { showOWCard } from './nightcards.ts';
 import { SES, T, save, saveX, syncS } from './run.ts';
 import { music } from './sound.ts';

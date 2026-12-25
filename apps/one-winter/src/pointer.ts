@@ -1,16 +1,19 @@
-import { ACTIONS, avail, doAction, spotOf, travel, treeAt, treeClick } from './actions.ts';
-import { H, W } from './art.ts';
-import { $, acts, modalEl, tip } from './dom.ts';
-import { walkTo } from './figure.ts';
+import { ACTIONS, avail, doAction, spotOf, travel, treeClick } from './actions.ts';
+import { acts, modalEl, tip } from './dom.ts';
 import { SCENES } from './map.ts';
-import { exitAt, sideScene, sideTreeOf } from './place.ts';
+import { exitAt, treeAt, treeOf } from './places.ts';
+import { busy, hurry, live, stage, walkTo } from './scene.ts';
 import { G } from './state.ts';
 
-export const live = $('live');
-export const lc = live.getContext('2d');
 export function toCanvas(e) {
   const r = live.getBoundingClientRect();
-  return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height];
+  return stage.toWorld((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+}
+/** Puts the little label at a point of the drawing. */
+function tipAt(x: number, y: number) {
+  const v = stage.view;
+  tip.style.left = ((x - v.x) / v.w) * 100 + '%';
+  tip.style.top = ((y - v.y) / v.h) * 100 + '%';
 }
 export function hitTest(x, y) {
   let best = null;
@@ -42,21 +45,18 @@ live.addEventListener('mousemove', (e) => {
     const s = spotOf(id);
     tip.hidden = false;
     tip.textContent = ACTIONS[id].name();
-    tip.style.left = (s[0] / W) * 100 + '%';
-    tip.style.top = ((s[1] - s[2] * 0.6) / H) * 100 + '%';
+    tipAt(s[0], s[1] - s[2] * 0.6);
   } else if (G.hoverTree != null) {
-    const t = G.S.site === 'woods' ? sideTreeOf(G.hoverTree) : sideScene(G.S.site).mid[G.hoverTree];
-    tip.hidden = false;
-    tip.textContent = G.S.site === 'woods' ? 'Fell this spruce' : G.S.site === 'camp' ? 'Spruce, shelter from the wind' : 'Spruce';
-    tip.style.left = (t.x / W) * 100 + '%';
-    tip.style.top = ((t.b - t.h) / H) * 100 + 6 + '%';
+    const t = treeOf(G.hoverTree);
+    tip.hidden = !t;
+    tip.textContent = 'Fell this spruce';
+    if (t) tipAt(t.x, t.b - t.h + 60);
   } else {
     const ex = exitAt(x, y);
     if (ex) {
       tip.hidden = false;
       tip.textContent = 'To the ' + SCENES[ex].name.toLowerCase();
-      tip.style.left = (x / W) * 100 + '%';
-      tip.style.top = (y / H) * 100 + '%';
+      tipAt(x, y);
       live.style.cursor = 'pointer';
     } else tip.hidden = true;
   }
@@ -68,6 +68,10 @@ live.addEventListener('mouseleave', () => {
 });
 live.addEventListener('click', (e) => {
   if (!G.S || G.FLY || G.CINE) return;
+  if (busy()) {
+    hurry();
+    return;
+  }
   const [x, y] = toCanvas(e),
     id = hitTest(x, y);
   if (id) {
@@ -84,5 +88,5 @@ live.addEventListener('click', (e) => {
     treeClick(tr);
     return;
   }
-  if (modalEl.hidden && !G.S.over) walkTo([x, y, 0]);
+  if (modalEl.hidden && !G.S.over) walkTo(x, y);
 });

@@ -1,8 +1,8 @@
 import { $, closeModal } from './dom.ts';
-import { P } from './figure.ts';
+import { him as P } from './scene.ts';
 import { refresh } from './hud.ts';
 import { LAKES, ensureScene } from './map.ts';
-import { SP } from './place.ts';
+import { SPOT } from './world/land.ts';
 import { saveMeta } from './prefs.ts';
 import { SES, save } from './run.ts';
 import { music, sfx } from './sound.ts';
@@ -11,7 +11,7 @@ import { G } from './state.ts';
 export const cineEl = $('cine');
 export const INTRO = [
   {
-    sx: 1480,
+    sx: 1390,
     at: [930, 600],
     k: 'Day 1 · Holdout',
     t: () =>
@@ -19,28 +19,28 @@ export const INTRO = [
     dur: 4.5,
   },
   {
-    sx: 1060,
+    sx: 1010,
     at: [790, 500],
     t: () => 'Close enough to the water to fetch it. Thick spruce all round to break the wind off the lake. This is the spot.',
     dur: 4.5,
   },
-  { sx: 1060, at: [742, 362], stage: 1, t: () => 'The camera crate goes under the big spruce, out of the snow. The show needs its footage.', dur: 4 },
+  { sx: 1108, at: [742, 362], stage: 1, t: () => 'The camera crate goes under the big spruce, out of the snow. The show needs its footage.', dur: 4 },
   {
-    sx: 760,
+    sx: 716,
     at: [700, 470],
     stage: 2,
     t: () => 'A ridge pole across, the tarp pegged low on the lake side. Its open side faces where the fire will go.',
     dur: 4.5,
   },
   {
-    sx: 940,
+    sx: 824,
     at: [660, 470],
     stage: 3,
     t: () => 'A ring of stones a metre and a half from the tarp. Close enough to feel the heat, far enough not to burn it.',
     dur: 4.5,
   },
   {
-    sx: 1200,
+    sx: 470,
     at: [700, 520],
     stage: 4,
     t: () => 'A chopping stump, a rack for drying fish, the pot. Home, for as long as you can stand it.',
@@ -50,12 +50,11 @@ export const INTRO = [
 export function startCine(done?: () => void) {
   G.S.flags.introStage = 0;
   P.site = 'camp';
-  P.x = 1600;
-  P.y = SP.camp.ground + 10;
+  P.x = 1610;
+  P.y = SPOT.camp.ground + 48;
   P.face = -1;
   P.tx = P.x;
   P.ty = P.y;
-  P.steps = [];
   G.S.site = 'camp';
   G.current = ensureScene('camp');
   G.CINE = { i: -1, done, b: 0 };
@@ -80,13 +79,12 @@ export function nextCine() {
     G.current = ensureScene(st.site);
     P.site = st.site;
     P.x = P.tx = st.from;
-    P.y = P.ty = SP[st.site].ground + 10;
-    P.steps = [];
-    refresh();
+    P.y = P.ty = SPOT.camp.ground + 48;
+      refresh();
   }
   P.face = st.sx > P.x ? 1 : -1;
   P.tx = st.sx;
-  P.ty = SP.camp.ground + 10;
+  P.ty = SPOT.camp.ground + 48;
   if (st.stage != null) {
     G.S.flags.introStage = st.stage;
     sfx(st.stage === 2 || st.stage === 4 ? 'chop' : 'step');
@@ -107,7 +105,7 @@ export function endCine() {
   $('game').classList.remove('cine');
   P.site = 'camp';
   P.x = P.tx = 760;
-  P.y = P.ty = SP.camp.ground + 10;
+  P.y = P.ty = SPOT.camp.ground + 48;
   P.face = 1;
   refresh();
   save();
@@ -139,7 +137,7 @@ export function bedCine() {
   steps.push({
     site: 'camp',
     from: from === 'shore' ? 1500 : from === 'woods' ? 110 : P.x,
-    sx: SP.camp.shelter[0] + 40,
+    sx: SPOT.camp.shelter[0] + 70,
     k: 'Midnight',
     t: () => txt,
     dur: 5,
