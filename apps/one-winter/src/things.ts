@@ -1,5 +1,5 @@
 // What you own and what state you are in, read from the run for the two small rows of pictures.
-import { CONDITION_TEXT, THING_TEXT, type ThingId } from '@tapout/content';
+import { CONDITION_TEXT, STATE_TEXT, THING_TEXT, vowName, type ThingId } from '@tapout/content';
 import { CONDITION_ICON } from './icons.ts';
 import { hasKit } from './kit.ts';
 import { T } from './run.ts';
@@ -51,7 +51,11 @@ export function conditions(): Condition[] {
   const add = (id: string, name: string, words: string, good = false, icon?: string): void => {
     if (!out.some((c) => c.id === id)) out.push({ id, icon: icon ?? CONDITION_ICON[id] ?? 'eye', name: noEmo(name), words: noEmo(words), good });
   };
-  for (const m of [...V.modifiers, ...T.liveModifiers()]) add(m.id, m.label, m.desc, m.cls === 'pos');
+  for (const m of [...V.modifiers, ...T.liveModifiers()]) {
+    const own = STATE_TEXT[m.id];
+    if (m.id === 'vow') add(m.id, vowName, String(m.desc).replace(/ \((\d+) days? left\)$/, (_, n) => ` ${n === '1' ? 'One more day.' : `${n} more days.`}`), false);
+    else add(m.id, own?.name ?? m.label, own?.words ?? m.desc, m.cls === 'pos');
+  }
   const c = V.conditions, X = CONDITION_TEXT;
   if (c.wetBedding.active) add('wetBedding', X.wetBedding.name, X.wetBedding.words);
   if (c.coldSnap.active) add('coldSnap', X.coldSnap.name, X.coldSnap.words);

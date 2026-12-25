@@ -124,6 +124,8 @@ export interface RuleSet {
   meatNeedsCache: boolean;
   /** Brief 11 (D-146): one deck of cards for the whole game, dealt all day, with the ten the brief wrote. */
   oneDeck: boolean;
+  /** Brief 10: v12's own sentences are retold from one book, a morning is three short lines, and nothing repeats within twelve days. */
+  oneVoice: boolean;
 }
 
 export const V12_RULES: Readonly<RuleSet> = Object.freeze({
@@ -185,6 +187,7 @@ export const V12_RULES: Readonly<RuleSet> = Object.freeze({
   trueLines: false,
   meatNeedsCache: false,
   oneDeck: false,
+  oneVoice: false,
 });
 
 export const TAPOUT_RULES: Readonly<RuleSet> = Object.freeze(

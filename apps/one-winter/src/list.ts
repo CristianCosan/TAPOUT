@@ -6,7 +6,7 @@ import { ACTION_ICON, icon } from './icons.ts';
 import { busy, hurry } from './scene.ts';
 import { G } from './state.ts';
 import { costLine, costOf } from './cost.ts';
-import { noEmo } from './words.ts';
+import { plain } from './words.ts';
 
 const X = SCREEN_TEXT, N = X.groups;
 /** Which action stands under which heading, in the order you read them. */
@@ -54,7 +54,7 @@ function row(e, off: boolean): HTMLButtonElement {
   b.className = 'act' + (off ? ' off' : c.why.length ? ' dear' : '') + (plan ? ' plan' : '');
   b.dataset.id = e.id;
   const small = off ? c.rest || costLine(c) : costLine(c);
-  b.innerHTML = `${icon(ACTION_ICON[e.id] ?? 'eye')}<b>${noEmo(e.label)}</b>${small ? `<small>${small}</small>` : ''}`;
+  b.innerHTML = `${icon(ACTION_ICON[e.id] ?? 'eye')}<b>${plain(e.label)}</b>${small ? `<small>${small}</small>` : ''}`;
   b.disabled = (off && !plan) || G.V.over;
   if (!off) {
     b.addEventListener('pointerenter', () => ghost(c.energy));

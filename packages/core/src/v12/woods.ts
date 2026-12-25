@@ -13,6 +13,9 @@ import { hasTrait } from './interior.ts';
 import { resolveDelta } from './resolve.ts';
 import { consumeKitStock, hasKit, log, maybeRenameSpot, registerEmptyCheck } from './setup.ts';
 import { S } from './state.ts';
+import { gauge, showOutcome } from './outcome.ts';
+import { showScene } from './scene.ts';
+import { hasVoice, page } from './voice.ts';
 import { afterAction, isNightNow, spend } from './threads.ts';
 import { CARRY_CAP, GAME, SIR_TIMES, hoursFor, HUGE_RACK_CAP, MAX_SNARES_PER_SPOT, MAX_SNARES_TOTAL, MEAT_HAUL_CAP, RACK_CAP, SHOT_HIT_RECOVERED, SHOT_MISS_LOST, SHOT_MISS_RECOVERED, TUNING, carryBlocked, rollHuntSpecies, rollSmallGame } from './tuning.ts';
 import { $, hideModal, sfxMooseCall, showModal, typewriterInto } from './ui.ts';
@@ -227,6 +230,11 @@ export function actFollow(){
 export function showShotModal(title?, body?){
   showModal(`<h3>🏹 ${title}</h3><div class="wsub">${body}</div><div class="wsub" style="margin-top:6px">Quiver: <b>${S.arrows}/9</b></div><button class="mbtn ghost" onclick="hideModal()">Continue</button>`);
 }
+const plainName = (label: string): string => label.replace(/^an? /, '');
+/** oneVoice: a shot is answered like any other choice, with what it cost and gave under it. */
+function shotPage(title: string, text: string, was: Record<string, number>): void {
+  showOutcome('shot', title.replace(/\.$/, ''), text, was);
+}
 export function rackCapacitySummary(){
   const parts = [];
   if (S.rackTier > 0) parts.push(`the smoking rack (cap ${RACK_CAP[S.rackTier]})`);
@@ -237,7 +245,8 @@ export function rackCapacitySummary(){
 export function maybeShotIntrospection(species?, onProceed?){
   const g = GAME[species];
   if (!g || g.tier === 'small' || ambientTempC(false) <= 0){ onProceed(); return; }
-  const text = `That's a lot of meat starting to die the second it hits the ground. Unless I smoke or cook it inside a day, it's wasted. ${rackCapacitySummary()} Worth it?`;
+  const caps = (S.rackTier > 0 ? RACK_CAP[S.rackTier] : 0) + (S.hugeRack ? HUGE_RACK_CAP : 0);
+  const text = hasVoice() ? page('shot.hold', '', { animal: g.label, n: g.meat, rack: caps ? page('shot.rack', '', { cap: caps }) : page('shot.norack', '') }) : `That's a lot of meat starting to die the second it hits the ground. Unless I smoke or cook it inside a day, it's wasted. ${rackCapacitySummary()} Worth it?`;
   showModal(`<h3>Before you loose it</h3><div class="wsub">${text}</div>
     <button class="mbtn" onclick="hideModal(); fireShot()">Take the shot</button>
     <button class="mbtn ghost" onclick="hideModal()">Hold off</button>`);
@@ -260,6 +269,7 @@ export function fireShot(){
   const nightShot = isNightNow();
   if (nightShot) maybeWarnNightSight();
   const sightMul = nightShot ? TUNING.night.sightUselessMultiplier : 1;
+  const was = { ...gauge(), arrows: S.arrows + 1 };
   let title, body;
   if (S.hunt.small){
     const g = GAME[species];
@@ -271,16 +281,18 @@ export function fireShot(){
       if (recovered) S.arrows++;
       title = "You've got it.";
       body = `${label} down, clean. +${g.meat} meat. ` + (recovered ? pick(SHOT_HIT_RECOVERED) : pick(SHOT_MISS_LOST[poolKey]));
+      if (hasVoice()) body = `${page('shot.small', '', { animal: g.label, plain: plainName(g.label) })} ${page(recovered ? 'shot.back' : 'shot.lost', '')}`;
       log(`You've got it. ${g.label} down. +${g.meat} meat.`, 'good');
     } else {
       const recovered = rand() < 0.5;
       if (recovered) S.arrows++;
       title = 'You missed.';
       body = `${label} is gone in a blink. ` + (recovered ? pick(SHOT_MISS_RECOVERED[poolKey]) : pick(SHOT_MISS_LOST[poolKey]));
+      if (hasVoice()) body = `${page('shot.smallmiss', '', { animal: g.label, plain: plainName(g.label) })} ${page(recovered ? 'shot.back' : 'shot.lost', '')}`;
       log(`You missed. ${label} is gone in a blink.`, 'bad');
     }
     S.hunt = {state:'none', day:0, species:''};
-    showShotModal(title, body);
+    if (hasVoice()) shotPage(title, body, was); else showShotModal(title, body);
     afterAction('shot');
     return;
   }
@@ -289,22 +301,25 @@ export function fireShot(){
     S.hunt = {state:'trailing', day:S.day, species, wounded:false};
     title = "You've got it.";
     body = `The arrow flies true. ${GAME[species].label} bolts hard into the brush - the arrow travels with it, recoverable at the kill site once it's down. Follow the blood trail before it's gone.`;
+    if (hasVoice()) body = page('shot.big', '', { animal: GAME[species].label });
     log(`You've got it. The arrow flies true - ${GAME[species].label} bolts hard into the brush. Follow the blood trail before it's gone.`, 'good');
   } else if (r < 0.62*sightMul){
     S.hunt = {state:'trailing', day:S.day, species, wounded:true};
     title = "You've got it - but it's ugly.";
     body = `The arrow catches ${GAME[species].label} wrong - not a clean hit. It's wounded and running, the arrow still with it. The trail won't stay fresh.`;
+    if (hasVoice()) body = page('shot.ugly', '', { animal: GAME[species].label });
     log(`Hit, but not clean. ${GAME[species].label} is wounded and running - the trail won't stay fresh.`, 'bad');
   } else {
     const recovered = rand() < 0.5;
     if (recovered) S.arrows++;
     title = 'You missed.';
     body = recovered ? pick(SHOT_MISS_RECOVERED[poolKey]) : pick(SHOT_MISS_LOST[poolKey]);
+    if (hasVoice()) body = `${page('shot.bigmiss', '', { animal: GAME[species].label })} ${page(recovered ? 'shot.back' : 'shot.lost', '')}`;
     log(recovered ? 'You missed. The arrow skips off wide - you find it again in the brush.' : 'You missed. The arrow skips off wide and is gone.', 'bad');
-    if (hasTrait('prideful')){ resolveDelta(-4); log('That one stings more than it should. You don\'t miss well.', 'bad'); body += ' That one stings more than it should.'; }
+    if (hasTrait('prideful')){ resolveDelta(-4); log('That one stings more than it should. You don\'t miss well.', 'bad'); body += hasVoice() ? ` ${page('shot.pride', '')}` : ' That one stings more than it should.'; }
     S.hunt = {state:'none', day:0, species:''};
   }
-  showShotModal(title, body);
+  if (hasVoice()) shotPage(title === "You've got it - but it's ugly." ? 'You hit it, badly' : title, body, was); else showShotModal(title, body);
   afterAction('shot');
 }
 export function actTrail(){
@@ -342,6 +357,12 @@ export function killAnimal(species?){
   S.noSignStreak = 0;
   const label = g.label.charAt(0).toUpperCase()+g.label.slice(1);
   const killText = `You've got it - down for good. You kneel by it a moment - this is what keeps you here another week. A quiet thanks, meant. ${g.tier==='big' ? `${g.meat} lbs of meat on the ground. Far more than one trip will carry - carve it, then haul it back in loads.${killedAtCamp ? ' You drag it a short distance off first - blood near the shelter isn\'t an option.' : ''}` : `${g.meat} lbs of meat. A solid haul - carve it, then bring it home.`}`;
+  if (hasVoice()){
+    const v = { animal: g.label, n: g.meat, plain: plainName(g.label) };
+    const lines = [page(`kill.${species}`, page('kill.any', '', v), v), ...(killedAtCamp ? [page('kill.drag', '')] : []), page('kill.haul', '')];
+    showScene({ kind: 'outcome', id: 'kill', art: `kill-${species}`, title: label, lines: lines.map((text) => ({ text })), choices: [{ label: 'Go on', onclick: 'hideModal()' }] });
+    return;
+  }
   showModal(`<h3>${label}</h3>
     <div class="wsub">The hunt is over.</div>
     <div class="wsub tw" id="twKill" onclick="skipTypewriter('twKill')"></div>

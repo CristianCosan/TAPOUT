@@ -10,7 +10,7 @@ const FAIR = ['clear', 'cold'] as const;
 export const DECK: readonly DeckCard[] = [
   // ---------------------------------------------------------------- the ten from the brief, as written there
   {
-    id: 'wolves', title: 'The pack', at: ['night'], when: { from: 6 }, times: 9, rest: 8, weight: 3, heavy: true,
+    id: 'wolves', title: 'The pack', at: ['night'], when: { from: 6 }, times: 9, rest: 12, weight: 3, heavy: true,
     text: 'Four of them, maybe five. You only ever see the eyes, and only when the fire jumps. Nobody out there is in a hurry.',
     choices: [
       { label: 'Feed the fire till dawn', lean: 'cautious', outcomes: [{ p: 1, text: 'You feed it one stick at a time and count what\'s left. Somewhere near five the eyes are just gone. You never heard them leave.', fx: { firewood: -4, energy: -8, stress: 6, will: 2 } }] },
@@ -33,7 +33,7 @@ export const DECK: readonly DeckCard[] = [
       { label: 'Walk away from it', lean: 'cautious', outcomes: [{ p: 1, text: 'A whole tree, and you leave it there. Your father would have nodded.', fx: { morale: 2 } }] },
       { label: 'Cut the one that\'s holding it', lean: 'bold', outcomes: [
         { p: 65, text: 'Both of them, at once, with a sound you feel in your teeth.', fx: { logs: 8 } },
-        { p: 25, text: 'It comes down sideways, the way he always said they do. Your hand was where the branch wanted to be.', fx: { hurt: 'wrist', stress: 10 } },
+        { p: 25, text: 'It comes down sideways, the way your father always said they do. Your hand was where the branch wanted to be.', fx: { hurt: 'wrist', stress: 10 } },
         { p: 10, needs: ['axe'], text: 'It lands where you were standing a second ago. So does the axe.', fx: { stress: 12, does: ['axeBreaks'] } },
       ] },
       { label: 'Lever it off with a pole', lean: 'practical', outcomes: [
@@ -60,11 +60,11 @@ export const DECK: readonly DeckCard[] = [
     choices: [
       { label: 'Look properly', lean: 'hard', outcomes: [{ p: 1, text: 'Collarbones. A beard that belongs to somebody\'s uncle. You look until it\'s you again.', fx: { will: 3, morale: -4 } }] },
       { label: 'Put your hand through it', lean: 'tender', outcomes: [{ p: 1, text: 'You fill the pot. You came for water.', fx: { stress: -4, water: 1 } }] },
-      { label: '"You look terrible."', lean: 'humble', outcomes: [{ p: 1, text: 'He agrees.', fx: { morale: 4 } }] },
+      { label: '"You look terrible."', lean: 'humble', outcomes: [{ p: 1, text: 'The man in it agrees.', fx: { morale: 4 } }] },
     ],
   },
   {
-    id: 'oneSmoke', title: 'One smoke fewer', at: ['wake', 'job', 'arrive'], when: { has: ['goneTonight', 'company'], weather: CALM }, times: 2, rest: 5, weight: 5,
+    id: 'oneSmoke', title: 'One smoke fewer', at: ['wake', 'job', 'arrive'], when: { has: ['goneTonight', 'company'], weather: CALM }, times: 2, rest: 12, weight: 5,
     text: 'Yesterday there were {before} threads of smoke down the lake. You count them twice. {n}.',
     choices: [
       { label: 'Raise a hand to whoever it was', lean: 'tender', outcomes: [{ p: 1, text: 'It feels stupid for about a second.', fx: { will: 3, morale: -2 } }] },
@@ -73,7 +73,7 @@ export const DECK: readonly DeckCard[] = [
     ],
   },
   {
-    id: 'goodHour', title: 'The good hour', at: ['job', 'dusk', 'wake'], when: { from: 5, has: ['fed', 'warm'], weather: CALM, loc: ['camp'] }, stress: [0, 34], times: 9, rest: 8, weight: 5,
+    id: 'goodHour', title: 'The good hour', at: ['job', 'dusk', 'wake'], when: { from: 5, has: ['fed', 'warm'], weather: CALM, loc: ['camp'] }, stress: [0, 34], times: 9, rest: 12, weight: 5,
     text: 'Nothing is wrong. You go through the list twice, and nothing is wrong.',
     choices: [
       { label: 'Sit in it', lean: 'humble', outcomes: [{ p: 1, text: 'Boots off, back against the log. You let it be an afternoon.', fx: { hours: 1, morale: 10, will: 3, stress: -10 } }] },
@@ -142,7 +142,7 @@ export const DECK: readonly DeckCard[] = [
     ],
   },
   {
-    id: 'phone', title: 'The green light', at: ['night'], when: { from: 5, will: [0, 62] }, times: 2, rest: 7, weight: 5, heavy: true,
+    id: 'phone', title: 'The green light', at: ['night'], when: { from: 5, will: [0, 62] }, times: 2, rest: 12, weight: 5, heavy: true,
     text: 'The light on the phone is green. It\'s always green. One press and a {vehicle} comes. Nobody would ever know whether you held it for a second or an hour.',
     choices: [
       { label: 'Put it back in the pouch', lean: 'hard', outcomes: [{ p: 1, text: 'You zip the pouch. It\'s a small noise, for what it is.', fx: { will: 2 } }] },
@@ -172,7 +172,7 @@ export const DECK: readonly DeckCard[] = [
     id: 'workshop', title: 'The workshop', at: ['night'], when: { from: 3 }, common: true,
     text: 'You dream of your father\'s workshop. The radio\'s on low. He\'s planing a board that is already flat.',
     choices: [
-      { label: 'Take the other end', lean: 'tender', outcomes: [{ p: 1, text: 'You stand there and hold it for him. Nobody says anything, and it\'s the best talk you\'ve had out here.', fx: { morale: 6 } }] },
+      { label: 'Take the other end', lean: 'tender', outcomes: [{ p: 1, text: 'You stand there and hold it for your father. Nobody says anything, and it\'s the best talk you\'ve had out here.', fx: { morale: 6 } }] },
       { label: 'Tell the camera about it', lean: 'humble', outcomes: [{ p: 1, text: 'You tell it about the plane, and the curls on the floor, and it takes longer than the dream did.', fx: { stress: -6, morale: 3 } }] },
       { label: 'Get up', lean: 'hard', outcomes: [{ p: 1, text: 'You get up before it can finish. Cold floor, cold boots, today.', fx: { energy: 4, stress: 2 } }] },
     ],
@@ -336,8 +336,8 @@ export const DECK: readonly DeckCard[] = [
     id: 'button', title: 'From Roger', at: ['wake', 'job'], when: { from: 6, has: ['roger'], loc: ['camp'] }, weight: 8,
     text: 'There\'s a button on the flat stone by the fire. Blue, four holes. It isn\'t yours. Roger is on his snag, looking at something else.',
     choices: [
-      { label: 'Say thank you', lean: 'humble', outcomes: [{ p: 1, text: 'You say thank you. He says something back. It\'s hard to say what, but it was about the button.', fx: { morale: 6 } }] },
-      { label: 'Leave him something back', lean: 'tender', needs: ['meat'], outcomes: [{ p: 1, text: 'You leave him a strip on the same stone. Later it\'s gone, and there\'s nothing there instead. That\'s how presents work.', fx: { meat: -1, will: 3 } }] },
+      { label: 'Say thank you', lean: 'humble', outcomes: [{ p: 1, text: 'You say thank you. Roger says something back. It\'s hard to say what, but it was about the button.', fx: { morale: 6 } }] },
+      { label: 'Leave Roger something', lean: 'tender', needs: ['meat'], outcomes: [{ p: 1, text: 'You leave Roger a strip on the same stone. Later it\'s gone, and there\'s nothing there instead. That\'s how presents work.', fx: { meat: -1, will: 3 } }] },
       { label: 'Sew it on', lean: 'practical', outcomes: [{ p: 1, text: 'It\'s the wrong size for everything you own. You sew it on anyway, and do it up, and undo it.', fx: { stress: -5, morale: 2 } }] },
     ],
   },
@@ -404,7 +404,7 @@ export const DECK: readonly DeckCard[] = [
   },
   {
     id: 'cabin', title: 'A roof in the trees', at: ['arrive', 'job'], when: { from: 4, loc: ['woods'] }, weight: 1, common: true,
-    text: 'A roof, lying on the ground. Then you see it isn\'t lying there. The walls are gone. A trapper\'s cabin, from before anybody you know.',
+    text: 'A roof, lying on the ground. Then you see there used to be a cabin under it. A trapper\'s, from before anybody you know.',
     choices: [
       { label: 'Dig about inside', lean: 'bold', outcomes: [
         { p: 55, text: 'A tin with no label. It\'s beans. They\'re older than you, and they\'re wonderful.', fx: { hours: 0.5, food: 15, morale: 4 } },
@@ -437,9 +437,9 @@ export const DECK: readonly DeckCard[] = [
   },
   {
     id: 'dadsTag', title: 'Keep it sharp', at: ['job', 'dusk'], when: { from: 5, has: ['axe'], loc: ['camp'] }, weight: 2, common: true,
-    text: 'You\'re after something else in the lid of the pack, and there\'s the tag. KEEP IT SHARP. DON\'T BE A HERO. His capitals lean to the right, as if they were walking into wind.',
+    text: 'You\'re after something else in the lid of the pack, and there\'s the tag. KEEP IT SHARP. DON\'T BE A HERO. Your father\'s capitals lean to the right, as if they were walking into wind.',
     choices: [
-      { label: 'See to the axe', lean: 'practical', outcomes: [{ p: 1, text: 'You do the edge slowly, the way he does it. It didn\'t need it. You did.', fx: { stress: -6, morale: 2 } }] },
+      { label: 'See to the axe', lean: 'practical', outcomes: [{ p: 1, text: 'You do the edge slowly, the way your father does it. It didn\'t need it. You did.', fx: { stress: -6, morale: 2 } }] },
       { label: 'Hang it where you\'ll see it', lean: 'tender', outcomes: [{ p: 1, text: 'You hang it by your head. It turns in the draught. Sharp, hero, sharp, hero.', fx: { will: 3 } }] },
       { label: 'Turn it over', lean: 'proud', outcomes: [{ p: 1, text: 'There\'s nothing on the back. You hear it anyway.', fx: { morale: 3 } }] },
     ],
@@ -539,7 +539,7 @@ export const RETOLD: Readonly<Record<string, Retold>> = {
     choices: [
       { label: '"You\'ve done enough."', says: ['You nearly mean it. Your hand is already on the crate. Then it isn\'t.'] },
       { label: '"One more day."', says: ['You talk yourself down to the smallest size there is. One day. You can carry one.'] },
-      { label: 'Tell the camera, properly', says: ['You tell it the real thing, not the version for later. It\'s shorter than you\'d have thought.'] },
+      { label: 'Tell the camera, properly', says: ['You tell it the real thing, not the one for later. It\'s shorter than you\'d have thought.'] },
       { label: 'Say nothing, and get up', says: ['You don\'t answer. You get up and do the next thing, and that turns out to be the answer.'] },
     ],
   },

@@ -17,6 +17,7 @@ import { S } from './state.ts';
 import { afterAction, spend } from './threads.ts';
 import { SIGNS_SHORE, SIGNS_WOODS, SIR_TIMES, TUNING, sensoryLine } from './tuning.ts';
 import { showModal } from './ui.ts';
+import { arrive, hasVoice } from './voice.ts';
 // ============================== travel & signs ==============================
 export function ambientFlavor(loc?){
   const sensed = sensoryLine(loc);
@@ -27,8 +28,8 @@ export function ambientFlavor(loc?){
 }
 // v12 §1.4: snare/line/net digest news states the event AND its cause, not just the resulting state.
 export function travelPopup(loc?){
-  const firstVisitToday = S.lastVisited[loc] !== S.day;
-  const lines = [ambientFlavor(loc)];
+  const firstVisitToday = S.lastVisited[loc] !== S.day, awayFor = S.day - (S.lastVisited[loc] ?? S.day);
+  const lines = [hasVoice() ? '' : ambientFlavor(loc)];
   const elapsed = S.day - (S.lastVisited[loc] || S.day);
   if (elapsed >= 2) lines.push(`🕒 First time back here in ${elapsed} days.`);
   S.lastVisited[loc] = S.day;
@@ -97,6 +98,7 @@ export function travelPopup(loc?){
     lines.push(pick(ravenLines));
   }
   if (rand() < 0.03) maybeMartenVignette();
+  if (hasVoice()){ arrive(loc, firstVisitToday, awayFor, lines.slice(1)); return; }
   S.signs[loc] = lines[0];
   if (firstVisitToday) showModal(`<h3>${loc==='camp'?'Back at camp':'At the '+loc}</h3><ul>${lines.map(l=>`<li>${l}</li>`).join('')}</ul><button class="mbtn" onclick="hideModal()">Continue</button>`);
 }

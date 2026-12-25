@@ -19,7 +19,9 @@ import { S } from './state.ts';
 import { dominantTagAxis } from './tags.ts';
 import { ACT_EMOJI, GAME, SHELTERS, TUNING, WEATHER } from './tuning.ts';
 import { $, hideModal, render, revealParagraphs, showModal, typewriterInto } from './ui.ts';
+import { hasVoice, page, showMorning } from './voice.ts';
 export function showNightModal(notes?){
+  if (hasVoice()){ showMorning(notes); return; }
   const w = WEATHER[S.weather];
   showModal(`
     <h3>Day ${S.day}</h3>
@@ -34,6 +36,10 @@ export function afterNightContinue(){
   afterNightContinue2();
 }
 export function showFirstSnowCeremony(){
+  if (hasVoice()){
+    showScene({ kind: 'scene', id: 'first-snow', art: 'firstSnow', title: 'Snow', lines: [{ text: page('snow.first', '') }, ...(S.kit.has('line') || S.net?.built ? [{ text: page('snow.water', '') }] : []), ...(S.snareList.length ? [{ text: page('snow.snares', '') }] : [])], choices: [{ label: 'Go on', onclick: 'hideModal(); afterNightContinue2();' }] });
+    return;
+  }
   showModal(`
     <h3>❄️ First Hard Snow</h3>
     <div class="wsub">Winter has arrived.</div>
@@ -92,7 +98,7 @@ export function forcePhoneMoment(){
   if (S.over) return;
   S.phoneForcedDay = S.day;
   if (RULES.trueEndings){
-    showScene({ kind: 'scene', id: 'phone-already', art: 'phone', title: 'The phone', lines: [{ text: 'It is already in your hand. You don\'t remember picking it up. It is warm.' }],
+    showScene({ kind: 'scene', id: 'phone-already', art: 'phone', title: 'The phone', lines: [{ text: page('phone.warm', 'It is already in your hand. You don\'t remember picking it up. It is warm.') }],
       choices: [{ label: 'Put it down', onclick: 'hideModal()' }, { label: 'Make the call', onclick: 'confirmTapOutStep2()' }] });
     return;
   }

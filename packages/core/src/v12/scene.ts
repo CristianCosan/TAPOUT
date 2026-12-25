@@ -7,7 +7,7 @@ import { showModal } from './ui.ts';
 export interface SceneLine { who?: string; text: string; clip?: string; /** Seconds of nothing before the next line. */ hold?: number }
 export interface SceneChoice { label: string; onclick: string }
 export interface Scene {
-  kind: 'scene' | 'card' | 'outcome' | 'end';
+  kind: 'scene' | 'card' | 'outcome' | 'end' | 'morning';
   id: string;
   /** Which picture. */
   art?: string;
@@ -16,6 +16,8 @@ export interface Scene {
   choices: SceneChoice[];
   /** What changed, for the outcome of a card: icon name and signed whole number. */
   changes?: Array<{ what: string; n: number }>;
+  /** What is broken or gone now, in a word or two each. */
+  marks?: string[];
   data?: Record<string, unknown>;
 }
 

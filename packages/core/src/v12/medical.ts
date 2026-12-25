@@ -9,6 +9,7 @@ import { hasKit, log, sensitivityMul } from './setup.ts';
 import { RULES } from './rules.ts';
 import { showScene } from './scene.ts';
 import { S } from './state.ts';
+import { hasVoice, page } from './voice.ts';
 import { afterAction } from './threads.ts';
 import { showModal } from './ui.ts';
 // ============================== v10 §8: medical arcs & the forced tap ==============================
@@ -61,14 +62,14 @@ export function triggerMedicalArc(key?){
 export function declareMedicalArc(){
   const def = MEDICAL_ARCS[S.medicalArc.key];
   S.medicalArc.stage = 'declared'; S.medicalArc.daysInStage = 0;
-  showModal(`<h3>${def.label}</h3><div class="wsub">${def.declared}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+  showModal(`<h3>${def.label}</h3><div class="wsub">${page(`ill.${S.medicalArc.key}`, def.declared)}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
   log(`🩹 ${def.declared}`, 'bad');
   S.stress = clamp(S.stress + 15*sensitivityMul()); S.morale = clamp(S.morale - 10*sensitivityMul());
   S.confessPrompt = true;
 }
 export function beginArcCrisis(){
   const def = MEDICAL_ARCS[S.medicalArc.key];
-  showModal(`<h3>${def.label} - it's bad now</h3><div class="wsub">This has stopped being something you can work around. Your body is telling you, in no uncertain terms, that it's losing.</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+  showModal(`<h3>${def.label}${hasVoice() ? ', and worse' : " - it's bad now"}</h3><div class="wsub">${page('ill.crisis', "This has stopped being something you can work around. Your body is telling you, in no uncertain terms, that it's losing.")}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
   log(`🩹 ${def.label}: this has turned into a crisis. It's not a background problem anymore.`, 'bad');
 }
 export function forcedTapPhoneMoment(){
@@ -84,7 +85,7 @@ export function forcedTapPhoneMoment(){
 export function forcePhoneMomentArc(isFinal?){
   if (S.over) return;
   if (isFinal){ S.medicalArc.forcedTapOnly = true; forcedTapPhoneMoment(); return; }
-  showModal(`<h3>You pick up the phone</h3><div class="wsub">You've had it in your hand more than once these last few days. This time you actually get as far as dialing before you stop yourself.</div>
+  showModal(`<h3>You pick up the phone</h3><div class="wsub">${page('phone.down', "You've had it in your hand more than once these last few days. This time you actually get as far as dialing before you stop yourself.")}</div>
     <button class="mbtn ghost" onclick="hideModal()">Put it down. Not yet.</button>
     <button class="mbtn" onclick="hideModal(); endGame('tap')">Make the call now</button>`);
 }

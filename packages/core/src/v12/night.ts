@@ -34,6 +34,7 @@ import { checkThreads, showForcedTapoutCinematic, tickDryingAtFire, tickShiverCl
 import { queueLocNews } from './travel.ts';
 import { GAME, WEATHER, LONELY_LINES, TUNING, computeMaxEnergy, contextualTapReason, LATE_UPGRADES, STOVE } from './tuning.ts';
 import { render, sfxFinalTwo, showModal } from './ui.ts';
+import { closeDay, dreamTonight, hasVoice, page } from './voice.ts';
 import { enforceMoraleCeiling, smokedShelfHours, triggerBearDread, worryLedgerDailyTick } from './worry.ts';
 // ============================== night / new day ==============================
 /** sirNights (Sir 2026-11-20): the midnight hard stop. Back to the shelter, no choice, a heavier morning. */
@@ -54,6 +55,7 @@ export function actSleep(early?){
     S.morale = clamp(S.morale - 4);
     S.turnedInEarlyStreak = (S.turnedInEarlyStreak||0) + 1;
   } else S.turnedInEarlyStreak = 0;
+  closeDay();
   const notAtCamp = S.loc !== 'camp';
   S.loc = 'camp';
   const notes = [];
@@ -338,7 +340,7 @@ export function nightlyRaid(notes?){
   const woke = rand() < 0.25;
   if (woke && !isMarten && hasKit('bow') && S.arrows>0){
     S.pendingRaid = {steal, raiderName};
-    showModal(`<h3>You wake to a sound</h3><div class="wsub">A wolverine has your stores open in the dark. Your bow is right there.</div>
+    showModal(`<h3>You wake to a sound</h3><div class="wsub">${page('night.wolverine', 'A wolverine has your stores open in the dark. Your bow is right there.')}</div>
       <button class="mbtn" onclick="hideModal(); resolveRaidShot(true)">Grab the bow (−1 arrow)</button>
       <button class="mbtn ghost" onclick="hideModal(); resolveRaidShot(false)">Stay still and hope</button>`);
     return true;
@@ -403,8 +405,8 @@ export function resolveRaidShot(shoot?){
     notes.length = said;
     notes.push(kept ? '🦡 A wolverine came for the food in the night. It left without any.' : `🦡 A wolverine got into the food in the night. −${before.meat - gauge().meat} meat.`);
     S._nightNotes = notes;
-    showOutcome('raidShot', 'In the dark', !shoot ? 'You lie still and listen to it eat. It chews with its mouth open. Then it is quiet, which is somehow worse.'
-      : kept ? 'You shoot at the noise. The noise says something you will not forget, and leaves. Your food is where you put it.' : 'You shoot at the noise. The arrow goes off into Canada. The noise stops, thinks about it, and carries on eating.', before, 'hideModal(); afterRaid()', 'Back to sleep');
+    showOutcome('raidShot', 'In the dark', !shoot ? page('raid.still', 'You lie still and listen to it eat. It chews with its mouth open. Then it is quiet, which is somehow worse.')
+      : kept ? page('raid.saved', 'You shoot at the noise. The noise says something you will not forget, and leaves. Your food is where you put it.') : page('raid.missed', 'You shoot at the noise. The arrow goes off into Canada. The noise stops, thinks about it, and carries on eating.'), before, 'hideModal(); afterRaid()', 'Back to sleep');
     return;
   }
   finishNight(notes);
@@ -784,7 +786,7 @@ export function finishNight(notes?){
       }
     }
   }
-  const monologue = pickDailyMonologue();
+  const monologue = hasVoice() ? null : pickDailyMonologue();
   if (monologue) notes.unshift(`<i>${monologue}</i>`);
 
   {
@@ -837,13 +839,13 @@ export function finishNight(notes?){
   if (RULES.homeThread) homeCardTick();
   breakdownDailyTick(notes);
 
-  const dawnLine = pickDawnLine();
-  const dreamLine = pickDream();
+  const dawnLine = hasVoice() ? null : pickDawnLine();
+  const dreamLine = hasVoice() ? dreamTonight() : pickDream();
   if (dreamLine) notes.unshift(`<i>💤 ${dreamLine}</i>`);
   if (dawnLine) notes.unshift(`<i>🗣 ${dawnLine}</i>`);
 
   recordDailySnapshot();
-  notes.forEach(n => log(n, 'event'));
+  if (!hasVoice()) notes.forEach(n => log(n, 'event'));
   if (!dealNight(notes)) showNightModal(notes);
   render();
 }

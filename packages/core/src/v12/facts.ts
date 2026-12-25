@@ -24,6 +24,7 @@ export const vehicle = (): 'boat' | 'helicopter' => (iceOnLake() ? 'helicopter' 
 export const rivalsShown = (): number => (S.over && S.cause === 'win' ? S.rivals : Math.max(1, S.rivals));
 
 const had = (id: string): boolean => (S.cardHistory ?? []).some((c: { id: string }) => c.id === id);
+const did = (...ids: string[]): boolean => ids.some((id) => (S.yesterday?.did[id] ?? 0) > 0);
 const acted = (id: string): boolean => (S.acts?.[id] ?? 0) > 0;
 
 /** The side of him that showed most, or null while nothing has shown yet. */
@@ -108,7 +109,7 @@ const FACTS = {
   betty: () => S.jay.stage >= 4 && !S.jay.gone,
   jayGone: () => !!S.jay.gone,
   roger: () => !!S.crowNamed,
-  marten: () => S.martenEscalation > 0,
+  marten: () => S.martenEscalation > 0 || !!S.metMarten || (S.tot.raids ?? 0) > 0,
   martenOften: () => S.martenEscalation >= 3,
   raided: () => (S.tot.raids ?? 0) > 0,
   bear: () => !!S.bearDreadDay || had('heyBear'),
@@ -116,7 +117,10 @@ const FACTS = {
   wolves: () => had('wolves'),
   fox: () => had('fox'),
   // What has happened.
-  tally: () => (S.lastTreeMarkDay ?? 0) > 0,
+  tally: () => (S.lastTreeMarkDay ?? 0) > 0, tallyLong: () => (S.acts?.treemark ?? 0) >= 8,
+  /** The mark being cut now: the very first, or the one that goes through four. */
+  firstMark: () => !acted('treemark'),
+  fifthMark: () => ((S.acts?.treemark ?? 0) + 1) % 5 === 0,
   snares: () => S.snareList.length > 0,
   everSnares: () => acted('snare') || S.snareList.length > 0,
   lines: () => S.lineList.length > 0,
@@ -160,6 +164,44 @@ const FACTS = {
   isPractical: () => leaning() === 'practical',
   isSpiritual: () => leaning() === 'spiritual',
   noLeaning: () => leaning() === null,
+  // Yesterday, and the night after it (oneVoice).
+  yBuilt: () => did('shelter', 'dugout', 'firepit', 'rack', 'cache', 'iceCache', 'insulate', 'stove', 'late', 'chair', 'table', 'bed'),
+  yWalls: () => did('shelter', 'dugout'),
+  everFelled: () => acted('fell'),
+  yFelled: () => did('fell'),
+  yWood: () => did('wood', 'woodCamp', 'firewood', 'fell'),
+  yStones: () => did('rocks'),
+  yClay: () => did('clay'),
+  yForaged: () => did('forage'),
+  yFished: () => did('checkShore', 'iceFish'),
+  ySetLine: () => did('lines'),
+  yTraps: () => did('checkTraps'),
+  ySetSnare: () => did('snare'),
+  yHunted: () => did('scout', 'follow', 'trail', 'shot'),
+  yKill: () => !!S.yesterday?.killed,
+  yCaught: () => !!S.yesterday?.caught,
+  yEmpty: () => !!S.yesterday && !S.yesterday.caught && S.yesterday.empties >= 2,
+  yHungry: () => !!S.yesterday && S.yesterday.meals === 0,
+  yFed: () => (S.yesterday?.meals ?? 0) >= 2,
+  yRested: () => (S.yesterday?.did.rest ?? 0) >= 2,
+  ySat: () => did('sitwatch'),
+  yTalked: () => did('confess'),
+  yPlayed: () => did('music'),
+  yWrote: () => did('letter'),
+  yWashed: () => did('wash'),
+  yBoiled: () => did('boil'),
+  yCooked: () => did('cook'),
+  yWalked: () => (S.yesterday?.did.travel ?? 0) >= 5,
+  yHome: () => !!S.yesterday && !S.yesterday.did.travel,
+  lateBed: () => (S.yesterday?.bed ?? 0) >= 22,
+  earlyBed: () => !!S.yesterday && S.yesterday.bed < 18,
+  sleptOut: () => !!S.yesterday?.away,
+  rainNight: () => S.yesterday?.sky === 'rain',
+  stormNight: () => S.yesterday?.sky === 'storm',
+  snowNight: () => S.yesterday?.sky === 'snow',
+  clearNight: () => S.yesterday?.sky === 'clear' || S.yesterday?.sky === 'cold',
+  /** Hair and beard, after two weeks without a mirror. */
+  weeks: () => S.day >= 14,
   // The others.
   someGone: () => S.rivals < 9,
   /** Somebody went home in the night that has just been. */

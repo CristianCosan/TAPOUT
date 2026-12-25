@@ -5,14 +5,15 @@
 // The bot draws from its own seeded stream, never from the game's, so its choices cannot
 // disturb the parity of the two simulations.
 
-import { BOOK, DECK, RETOLD } from '@tapout/content';
-import { actionPanel, createRngState, nextFloat, rationsLeft, restoreRun, setBook, setDeck, setPresenter, snapshotRun, startRun, type RngState, type RuleSet, type Run, type RunCast } from '@tapout/core';
+import { BOOK, TELLINGS, DECK, RETOLD } from '@tapout/content';
+import { actionPanel, createRngState, nextFloat, rationsLeft, restoreRun, setBook, setVoice, setDeck, setPresenter, snapshotRun, startRun, type RngState, type RuleSet, type Run, type RunCast } from '@tapout/core';
 import { loadLegacyGame, plain, resolveRunOptions, type LegacyGame, type LegacyStartOptions } from '../legacy/legacy-game.ts';
 import { modalButtons, parseHandler } from '@tapout/core';
 import { firstDifference, type Divergence } from './parity.ts';
 
 // What the player reads: with v12's rules on, none of it is ever asked for.
 setBook(BOOK);
+setVoice(TELLINGS);
 setDeck(DECK, RETOLD);
 
 export interface Decision {
@@ -48,22 +49,34 @@ export interface LockstepResult {
   handlersSeen: Set<string>;
 }
 
+export interface Told { day: number; on: 'page' | 'strip'; text: string; /** Which of these things weren't true when it was said. */ untrue?: string[] }
+/** Asked of every page and line as it is said, while the run still stands where it stood. */
+let watch: ((text: string) => string[]) | null = null;
+export const watchFacts = (f: typeof watch): void => { watch = f; };
+
 export class PortSide {
   modal: string | null = null;
   /** Every modal and typed line the run showed, in order. */
   readonly transcript: string[] = [];
+  /** The same, and every line on the strip, with the day it was said. */
+  readonly told: Told[] = [];
+  /** What stands on the screen now. A page that another one covers in the same breath was never seen. */
+  private open: Told[] = [];
   constructor(public run: Run) {
     setPresenter({
       showModal: (html) => {
         this.modal = html;
         this.transcript.push(html);
+        this.open = [{ day: this.run.state.day, on: 'page', text: html, untrue: watch?.(html) }];
       },
       hideModal: () => {
         this.modal = null;
+        this.open = [];
         this.pressed.clear();
       },
       typewriterInto: (_id, text) => {
         this.transcript.push(text);
+        this.open.push({ day: this.run.state.day, on: 'page', text, untrue: watch?.(text) });
       },
     });
   }
@@ -75,9 +88,11 @@ export class PortSide {
     if (this.modal) this.pressed.add(handler.trim());
     const calls = parseHandler(handler);
     if (!calls) throw new Error(`Cannot replay handler: ${handler}`);
+    const top = this.run.state.log[0];
     for (const call of calls) {
       if (call.fn === 'hideModal') {
         this.modal = null;
+        this.open = [];
         this.pressed.clear();
       }
       else if (call.fn === 'skipTypewriter') continue;
@@ -85,6 +100,9 @@ export class PortSide {
     }
     // As the page does: with nothing left on the screen, the run may have something to say (the dark, midnight, a card).
     if (!this.modal && this.run.rules.sirNights) this.run.call('nightCheck');
+    if (this.modal){ this.told.push(...this.open); this.open = []; }
+    const log = this.run.state.log as Array<{ msg: string }>, fresh = log.indexOf(top);
+    for (const l of log.slice(0, fresh < 0 ? log.length : fresh).reverse()) this.told.push({ day: this.run.state.day, on: 'strip', text: l.msg, untrue: watch?.(l.msg) });
   }
 }
 
@@ -494,6 +512,8 @@ export interface SoloResult {
   state: any;
   /** Every modal and typed line shown, in order. */
   transcript: string[];
+  /** Everything it told the player, with the day. */
+  told: Told[];
 }
 
 /**
@@ -518,5 +538,5 @@ export function runSolo(start: LegacyStartOptions, options: LockstepOptions, rul
     }
   }
   const S = port.run.state;
-  return { seed: start.seed, decisions, finalDay: S.day, over: !!S.over, cause: S.cause, state: S, transcript: port.transcript };
+  return { seed: start.seed, decisions, finalDay: S.day, over: !!S.over, cause: S.cause, state: S, transcript: port.transcript, told: port.told };
 }

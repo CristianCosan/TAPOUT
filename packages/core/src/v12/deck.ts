@@ -20,6 +20,7 @@ import { resolveDelta } from './resolve.ts';
 import { RULES } from './rules.ts';
 import { hasKit, waterCap } from './setup.ts';
 import { S } from './state.ts';
+import { cardWords, hasVoice, variant } from './voice.ts';
 import { tickHours } from './threads.ts';
 import { TUNING } from './tuning.ts';
 
@@ -192,7 +193,7 @@ export const answersOf = (card: any): number[] => [...Array(Math.max(card.choice
 
 /** v12's own cards in our words. Null when the switch is off or the card has none. */
 export const retelling = (id: string): Retold | null => (RULES.oneDeck ? retold[id] ?? null : null);
-export const sceneOf = (card: any): string => { const r = retelling(card.id); return r ? words(r.text) : card.scene; };
+export const sceneOf = (card: any): string => { const r = retelling(card.id); const first = r ? words(r.text) : card.scene; return hasVoice() ? cardWords(card.id, first, timesSeen(card.id) > 0) : first; };
 export const titleOf = (card: any): string => retelling(card.id)?.title ?? card.title ?? '';
 export const labelOf = (card: any, i: number): string => { const r = retelling(card.id)?.choices[i]; return tell(r ? r.label : choiceOf(card, i).label); };
 /** Whether an answer can be given at all: no mace, no line about the mace. */
@@ -200,7 +201,7 @@ export const canAnswer = (card: any, i: number): boolean => { const r = retellin
 export function saidOf(card: any, choice: number, outcome: number): string | null {
   const s = retelling(card.id)?.choices[choice]?.says?.[outcome];
   if (s === undefined) return null;
-  return tell(typeof s === 'string' ? s : s[Math.floor(rand() * s.length)]!);
+  return tell(typeof s === 'string' ? s : variant(s));
 }
 export const leanFor = (card: any, i: number): Record<string, number> => { const r = retelling(card.id)?.choices[i]; return r?.lean ? leanOf(r.lean) : choiceOf(card, i).tagDeltas; };
 

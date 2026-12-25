@@ -197,6 +197,7 @@ export const TUNING: any = {
     fromDay: 2, chance: { wake: 0.2, arrive: 0.22, job: 0.1, dusk: 0.35, night: 0.45 } as Record<string, number>, quietHours: 14, perQuietHour: 0.03, now: 0.5, leaveOut: 0.4,
     nightHours: [23.5, 1.2, 2.6, 3.8],
   },
+  dreams: { chance: 0.36, mara: 4 }, // a dream one night in three, and what waking from one of Mara costs in morale
   cards: {
     maxPerDay: 3, minGapHours: 3,
     heavyCooldownDays: 5,

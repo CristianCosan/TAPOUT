@@ -15,6 +15,8 @@ import { resolveDelta } from './resolve.ts';
 import { hasKit, log } from './setup.ts';
 import { RULES, say } from './rules.ts';
 import { S } from './state.ts';
+import { answer as heard, hasVoice, page, tellLine } from './voice.ts';
+import { isFact } from './facts.ts';
 import { applyTagDeltas } from './tags.ts';
 import { isNightNow, maybeSlip } from './threads.ts';
 import { BUILD_NEED, GAME, TUNING } from './tuning.ts';
@@ -146,8 +148,8 @@ export const CARDS: any = {
 /** Writes an answer down, and with outcomeCards puts it on a card of its own. */
 function land(id, title, text, cls, before){
   if (!RULES.outcomeCards){ log(text, cls); return; }
-  log(plainly(text), cls);
-  if (!S.over) showOutcome(id, title, text, before);
+  if (!hasVoice()) log(plainly(text), cls);
+  if (!S.over) showOutcome(id, title, heard(plainly(text)), before);
 }
 export function resolveWolverineFace(){
   const before = gauge();
@@ -167,7 +169,7 @@ export function resolveWolverineFace(){
   const canArrow = hasKit('bow') && S.arrows > 0;
   const canKnife = hasKit('knife');
   if (RULES.oneDeck){
-    showScene({ kind: 'card', id: 'wolverineFace', art: 'wolverineAtCache', title: 'In sight', lines: [{ text: 'It has seen you too. It goes on standing there, on top of your food, like something that has paid for its seat.' }],
+    showScene({ kind: 'card', id: 'wolverineFace', art: 'wolverineAtCache', title: 'In sight', lines: [{ text: page('card.wolverineFace', 'It has seen you too. It goes on standing there, on top of your food, like something that has paid for its seat.') }],
       choices: [...(canArrow ? [{ label: 'Shoot', onclick: 'hideModal(); resolveWolverineArrow()' }] : []), ...(canKnife ? [{ label: 'Run at it with the knife', onclick: 'hideModal(); resolveWolverineCharge()' }] : []), { label: 'Back off', onclick: 'hideModal(); resolveWolverineBackOff()' }] });
     return;
   }
@@ -299,13 +301,13 @@ export function showPanicStep(step?, answer?){
     if (wentWell){
       S.stress = clamp(S.stress - 35);
       applyTagDeltas({hard:1,spiritual:1});
-      if (RULES.outcomeCards) land('panicBreaks', 'It breaks', `${answer} And then it lets go of you, a finger at a time. You are kneeling on the ground. You don't remember kneeling.`, 'good', before);
+      if (RULES.outcomeCards) land('panicBreaks', 'It breaks', `${answer} ${page('panic.breaks', 'And then it lets go of you, a finger at a time. You are kneeling on the ground. You don\'t remember kneeling.')}`, 'good', before);
       else log('🌊 Verdict: it breaks. Not gone - it never fully goes - but walked down to something survivable.', 'good');
     } else {
       S.stress = clamp(S.stress - 10);
       S.morale = clamp(S.morale - 8);
       applyTagDeltas({spiritual:1});
-      if (RULES.outcomeCards) land('panicRuns', 'It runs out', `${answer} It stops when it wants to. You are lying on your side with moss in your mouth, and the light has moved.`, 'bad', before);
+      if (RULES.outcomeCards) land('panicRuns', 'It runs out', `${answer} ${page('panic.runs', 'It stops when it wants to. You are lying on your side with moss in your mouth, and the light has moved.')}`, 'bad', before);
       else log('🌊 Verdict: it runs its full course. You come out the other side of it, but rougher than you needed to be.', 'bad');
     }
     render();
@@ -313,8 +315,8 @@ export function showPanicStep(step?, answer?){
   }
   const s = steps[step];
   if (RULES.outcomeCards){
-    showScene({ kind: 'card', id: 'panic', art: 'panic', title: s.title, lines: [...(answer ? [{ text: answer }] : []), { text: s.body }], choices: [
-      { label: s.right.label, onclick: `hideModal(); resolvePanicChoice(${step}, true)` }, { label: s.wrong.label, onclick: `hideModal(); resolvePanicChoice(${step}, false)` }] });
+    showScene({ kind: 'card', id: 'panic', art: 'panic', title: s.title, lines: [...(answer ? [{ text: answer }] : []), { text: page(`panic.${step+1}`, s.body) }], choices: [
+      { label: page(`panic.${step+1}.yes`, s.right.label), onclick: `hideModal(); resolvePanicChoice(${step}, true)` }, { label: page(`panic.${step+1}.no`, s.wrong.label), onclick: `hideModal(); resolvePanicChoice(${step}, false)` }] });
     return;
   }
   showModal(`<h3>${s.title}</h3><div class="wsub">${s.body}</div>
@@ -323,13 +325,14 @@ export function showPanicStep(step?, answer?){
 }
 export function resolvePanicChoice(step?, wasRight?){
   const s = panicSteps()[step];
-  const verdict = wasRight ? s.right.text : s.wrong.text;
+  const verdict = page(`panic.${step+1}.${wasRight ? 'right' : 'wrong'}`, wasRight ? s.right.text : s.wrong.text);
   log(RULES.outcomeCards ? `🌊 ${verdict}` : `🌊 Verdict: ${verdict}`, wasRight ? 'good' : 'bad');
   if (wasRight){ S._panicRights = (S._panicRights||0) + 1; }
   else { S.morale = clamp(S.morale - 4); }
   showPanicStep(step+1, verdict);
 }
 export function maybeMartenVignette(){
+  if (hasVoice()){ tellLine(S.metMarten || isFact('marten') ? 'marten.watch' : 'marten.first'); S.metMarten = true; return; }
   log(`🐿 ${S.martenNamed} sits up on a stump nearby and watches you work for a while, unbothered, like it's got opinions about your technique.`, 'sys');
 }
 export function cardOnCooldown(id?){ return S.day < (S.cardCooldowns[id]||0); }
@@ -403,11 +406,11 @@ export function landOutcome(card?, label?, outcome?){
   const notes = [];
   const before = gauge();
   if (outcome.effects) outcome.effects(notes);
-  const resolvedText = RULES.outcomeCards ? plainly(outcome.textFn ? outcome.textFn() : outcome.text) : outcome.textFn ? outcome.textFn() : outcome.text;
+  const resolvedText = RULES.outcomeCards ? heard(plainly(outcome.textFn ? outcome.textFn() : outcome.text)) : outcome.textFn ? outcome.textFn() : outcome.text;
   S.cardHistory.push({id:card.id, day:S.day, choice:label, text:resolvedText});
   if (!S.over){
     log(`🎴 ${resolvedText}`, 'event');
-    notes.forEach(n=>log(n,'event'));
+    if (!hasVoice()) notes.forEach(n=>log(n,'event')); // ours stand on the card itself
     if (RULES.outcomeCards) showOutcome(card.id, titleOf(card), resolvedText, before);
   }
   render();

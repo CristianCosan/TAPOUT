@@ -1,5 +1,6 @@
+import { KIT_EARN, KIT_TEXT } from '@tapout/content';
 import { G } from './state.ts';
-import { noEmo } from './words.ts';
+
 
 
 export const PICK = 10;
@@ -48,18 +49,18 @@ export const KIT_ICONS = {
   k_crate: `<rect x="2" y="7" width="20" height="13" rx="1.5" fill="#d9a43a"/><rect x="2" y="7" width="20" height="3" fill="#b8862a"/><circle cx="12" cy="15" r="3" fill="${IK}"/><circle cx="12" cy="15" r="1.4" fill="#6d8aa0"/><rect x="9" y="4" width="6" height="3" rx="1" fill="${IK}"/>`,
 };
 export const kitIcon = (id) => `<svg class="ki" viewBox="0 0 24 24" aria-hidden="true">${KIT_ICONS[id] || ''}</svg>`;
-export const KIT_UNLOCK = {
-  rations: { how: 'Reach day 6 in a run.', test: (v) => v.day >= 6 },
-  tarp: { how: 'Finish the framed hut in a run.', test: (v) => (v.structure | 0) >= 2 },
-  net: { how: 'Land 6 fish in one run.', test: (v) => (v.tot.lines | 0) + (v.tot.net | 0) >= 6 },
-  knife: { how: 'Bring down big or medium game with the bow in a run.', test: (v) => (v.tot.animalsKilled | 0) >= 1 },
-  salt: { how: 'Smoke meat twice in one run.', test: (v) => (v.tot.smoked | 0) >= 2 },
-  shovel: { how: 'Finish the timber shelter in a run.', test: (v) => (v.structure | 0) >= 3 },
-  soap: { how: 'Reach day 15 in a run.', test: (v) => v.day >= 15 },
-};
-export const kitName = (k) => k.label;
-export const kitDo = (k) => {
-  const t = noEmo(k.has);
-  return t.charAt(0).toUpperCase() + t.slice(1) + '.';
-};
+type Run = { day: number; structure: number; tot: Record<string, number> };
+export const KIT_UNLOCK: Record<string, { how: string; test: (v: Run) => boolean }> = Object.fromEntries(
+  Object.entries({
+    rations: (v) => v.day >= 6,
+    tarp: (v) => (v.structure | 0) >= 2,
+    net: (v) => (v.tot.lines | 0) + (v.tot.net | 0) >= 6,
+    knife: (v) => (v.tot.animalsKilled | 0) >= 1,
+    salt: (v) => (v.tot.smoked | 0) >= 2,
+    shovel: (v) => (v.structure | 0) >= 3,
+    soap: (v) => v.day >= 15,
+  } as Record<string, (v: Run) => boolean>).map(([id, test]) => [id, { how: KIT_EARN[id]!, test }]),
+);
+export const kitName = (k): string => KIT_TEXT[k.id]?.name ?? k.label;
+export const kitDo = (k): string => KIT_TEXT[k.id]?.does ?? '';
 export const hasKit = (id) => (G.V.kit instanceof Set ? G.V.kit.has(id) : Array.isArray(G.V.kit) ? G.V.kit.includes(id) : !!(G.V.kit && G.V.kit[id]));

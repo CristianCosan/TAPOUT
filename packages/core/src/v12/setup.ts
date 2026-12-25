@@ -10,6 +10,7 @@ import { recLog } from './recorder.ts';
 import { S, setS } from './state.ts';
 import { KIT_POOL, RIVAL_NAMES, SHORE_SPOTS, TUNING, WOODS_SPOTS, maxEnergyForDay } from './tuning.ts';
 import { render } from './ui.ts';
+import { retell } from './voice.ts';
 export function hasKit(id?){ return !!(S && S.kit && S.kit.has(id)); }
 
 // v12 §3.1: THE DESCENT - temperature is the single source of truth. Deterministic per-day curve
@@ -190,7 +191,9 @@ export function newGame(backstory?, startWeight?, name?, height?, sex?, kit?){
   log(`${kitLine} Nine others are out there. Winter is coming. Last one standing.`, 'event');
   render();
 }
-export function log(msg?, cls='sys'){ S.log.unshift({msg, cls, t:`D${S.day} ${hh(S.hour)}`}); if (S.log.length > 90) S.log.pop(); recLog('log',{msg,cls}); }
+export function log(msg?, cls='sys'){
+  if (RULES.oneVoice){ recLog('log',{msg,cls}); msg = retell(msg); if (!msg) return; S.log.unshift({msg, cls, t:`D${S.day} ${hh(S.hour)}`}); if (S.log.length > 90) S.log.pop(); return; }
+  S.log.unshift({msg, cls, t:`D${S.day} ${hh(S.hour)}`}); if (S.log.length > 90) S.log.pop(); recLog('log',{msg,cls}); }
 export function waterCap(){ return 4 + (S.jug?4:0); }
 export function computeBMI(){
   const hM = (S.height||178) / 100;

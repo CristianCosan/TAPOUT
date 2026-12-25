@@ -18,7 +18,7 @@ export const FAREWELL_BOOK: Book = {
   ],
   'end.chose.close': [
     { id: 'chose-close-1', text: '"I\'m done," you say. "Come and get me." She says okay. She says it kindly, and that is the hard part.' },
-    { id: 'chose-close-2', text: '"I\'m done," you say. "Come and get me." You had a longer version ready. It turns out that was all of it.' },
+    { id: 'chose-close-2', text: '"I\'m done," you say. "Come and get me." You had a longer one ready. It turns out that was all of it.' },
   ],
   // ---- He broke. You never pressed anything.
   'end.broke.open': [
@@ -58,8 +58,8 @@ export const FAREWELL_BOOK: Book = {
     { id: 'pulled-worn', text: 'The medic shines a light in one eye, then the other, then the first one again. Then he switches it off.', when: { has: ['whyWorn'] } },
   ],
   'end.pulled.close': [
-    { id: 'pulled-close-1', text: 'A hand comes down on your shoulder and stays there. "That\'s enough, Dan," he says. "You did enough."' },
-    { id: 'pulled-close-2', text: 'A hand comes down on your shoulder and stays there. It is the first one in {day} days. "That\'s it, Dan," he says. "That\'s all of it."' },
+    { id: 'pulled-close-1', text: 'A hand comes down on your shoulder and stays there. "That\'s enough, Dan," the medic says. "You did enough."' },
+    { id: 'pulled-close-2', text: 'A hand comes down on your shoulder and stays there. It is the first one in {day} days. "That\'s it, Dan," the medic says. "That\'s all of it."' },
   ],
   // ---- The morning after. The longest one.
   'end.morning.open': [
@@ -72,7 +72,8 @@ export const FAREWELL_BOOK: Book = {
     { id: 'leanto', weight: 4, when: { has: ['leanTo'] }, text: 'The lean-to. It kept most of the weather off. Most.' },
     { id: 'dugout', weight: 9, when: { has: ['dugout'] }, text: 'You look down into the hole you lived in. Warmest place on the lake. It still looks like a hole.' },
     { id: 'tarp', weight: 3, when: { has: ['bareTarp'] }, text: 'A tarp, some rope, four stakes. You slept under that for {day} nights.' },
-    { id: 'tally', weight: 8, when: { has: ['tally'] }, text: 'The tally post, {marksWord} in it. You run your thumb down them and lose count, and start again.' },
+    { id: 'tally', weight: 8, when: { has: ['tallyLong'] }, text: 'The tally post, {marksWord} in it. You run your thumb down them and lose count, and start again.' },
+    { id: 'tally-few', weight: 5, when: { has: ['tally'], not: ['tallyLong'] }, text: 'The tally post, {marksWord} in it. You had meant to do that every day.' },
     { id: 'nevershot', weight: 8, when: { has: ['neverShot'] }, text: 'Nine arrows in the quiver, every one of them straight. You never found out.' },
     { id: 'arrows', weight: 4, when: { has: ['arrowsLeft', 'bigKill'], not: ['neverShot'] }, text: '{arrows} left in the quiver. You know where all the others went.' },
     { id: 'betty', weight: 10, when: { has: ['betty'] }, text: 'The corner of the woodpile where Betty sits. She is not there yet. She has never had to get up early for you before.' },
@@ -149,7 +150,7 @@ export const FAREWELL_BOOK: Book = {
     { id: 'ice', weight: 8, label: 'The ice', when: { has: ['helicopter'] }, text: 'White to the far shore. Somewhere under it is the lake you drank for {day} days.' },
     { id: 'tally', weight: 7, label: 'The tally post', when: { has: ['tally'] }, text: '{marksWord}, and room for more. You do not cut one for today.' },
     { id: 'betty', weight: 10, label: 'Betty', when: { has: ['betty'] }, text: 'She comes down to the woodpile after all, and looks at the strangers, and looks at you. You hold out your hand. There is nothing in it. She lands anyway.' },
-    { id: 'snag', weight: 7, label: 'Roger\'s snag', when: { has: ['roger'] }, text: 'He is up there. He watches you all the way out, and you will never know what he made of it.' },
+    { id: 'snag', weight: 7, label: 'Roger\'s snag', when: { has: ['roger'] }, text: 'Roger is up there. He watches you all the way out, and you will never know what he made of it.' },
     { id: 'trees', weight: 5, label: 'The treeline', text: 'You look for whatever has been looking at you. It has the manners to stay where it is.' },
     { id: 'chair', weight: 6, label: 'The chair', when: { has: ['chair'] }, text: 'It is facing the lake. You left it like that on purpose, and you are not going to say why.' },
     { id: 'fire', weight: 6, label: 'The fire', when: { has: ['fire'] }, text: 'You leave it burning. There is no one to be careful for. A thread of smoke, straight up.' },
@@ -188,7 +189,7 @@ export const FAREWELL_BOOK: Book = {
   ],
   'end.after.close': [
     { id: 'after-betty', when: { has: ['betty'] }, text: 'There is a gray jay on the woodpile. It looks at each of their hands in turn, and waits.' },
-    { id: 'after-lake', when: { not: ['betty'] }, text: 'One of them takes his hat off. The other one turns the camera to face the lake.' },
+    { id: 'after-lake', when: { not: ['betty'] }, text: 'One of the men takes his hat off. The other one turns the camera to face the lake.' },
   ],
 
   // ---- You won.
@@ -235,7 +236,7 @@ export const FAREWELL_BOOK: Book = {
     { id: 'dugout', weight: 9, label: 'The hole', when: { has: ['dugout'] }, text: '"You live in a hole," says Mara. You do. You show her where the shelf is. You are very proud of the shelf.' },
     { id: 'camp', weight: 6, label: 'Where you slept', when: { not: ['solidRoof'] }, text: '"This?" says Mara. She lifts one corner, looks at the ground you slept on, and puts it down again very gently.' },
     { id: 'rack', weight: 6, label: 'The smoking rack', when: { has: ['rack', 'everSmoked'] }, text: 'You explain the rack. You hear yourself explain the rack. She lets you get right to the end of it.' },
-    { id: 'tally', weight: 7, label: 'The tally post', when: { has: ['tally'] }, text: 'She counts them. All {marksWord}. It takes a while and nobody hurries her.' },
+    { id: 'tally', weight: 7, label: 'The tally post', when: { has: ['tallyLong'] }, text: 'She counts them. All {marksWord}. It takes a while and nobody hurries her.' },
     { id: 'betty', weight: 10, label: 'Betty', when: { has: ['betty'] }, text: 'You hold out your hand and wait, feeling stupid. Then Betty comes down and stands on it. Mara puts both hands over her mouth.' },
     { id: 'roger', weight: 7, label: 'Roger', when: { has: ['roger'] }, text: '"That\'s Roger," you say. Mara looks at the raven. The raven looks at Mara. "He\'s exactly like you said," she says. You never said anything.' },
     { id: 'chair', weight: 8, label: 'The chair', when: { has: ['chair'] }, text: '"You made a chair." She sits in it. It holds. You have never been so proud of anything in your life.' },

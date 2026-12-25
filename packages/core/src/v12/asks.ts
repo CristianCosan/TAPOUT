@@ -9,6 +9,7 @@ import { takeSmoked } from './person.ts';
 import { RULES } from './rules.ts';
 import { hasKit } from './setup.ts';
 import { S } from './state.ts';
+import { hasVoice, page } from './voice.ts';
 import { applyTagDeltas } from './tags.ts';
 import { tagAxisValue } from './interior.ts';
 import { tickHours } from './threads.ts';
@@ -31,7 +32,7 @@ export function rollTapDays(){
 export function showBearDark(){
   S.stress = clamp(S.stress + 10);
   if (RULES.outcomeCards){
-    showScene({ kind: 'card', id: 'bearDark', art: 'heyBear', title: 'Nothing there', lines: [{ text: 'You stand outside with the mace up and the dark does nothing at all. No breath, no branch. It was here a second ago. It is still here.' }], choices: [
+    showScene({ kind: 'card', id: 'bearDark', art: 'heyBear', title: 'Nothing there', lines: [{ text: page('mace.nothing', 'You stand outside with the mace up and the dark does nothing at all. No breath, no branch. It was here a second ago. It is still here.') }], choices: [
       { label: 'Go back in', onclick: "hideModal(); resolveBearDark('in')" }, { label: 'Look around for it', onclick: "hideModal(); resolveBearDark('look')" }, { label: 'Shout HEY BEAR', onclick: "hideModal(); resolveBearDark('shout')" }] });
     return;
   }
@@ -112,7 +113,7 @@ export function duskFear(){
   if (!RULES.fearAtDusk || !S.conditions.nightFright.active) return '';
   const soft = Math.max(0, tagAxisValue('tender') + tagAxisValue('cautious'));
   S.stress = clamp(S.stress + 2 + Math.min(4, Math.floor(soft/2)));
-  return pickNoRepeat(DUSK_FEAR, '_duskFearLine');
+  return hasVoice() ? page('dark.fear', '') : pickNoRepeat(DUSK_FEAR, '_duskFearLine');
 }
 
 // ============================== killSiteGuests ==============================
@@ -136,8 +137,8 @@ export function killSiteGuest(){
     const left = site.meatRemaining;
     if (left <= 0) S.killSite = null;
     showModal(`<h3>${bear ? 'Not yours any more' : 'They got here first'}</h3><div class="wsub">${bear
-      ? 'A grizzly is lying on the carcass the way a dog lies on a bone. It lifts its head. You are already walking backwards.'
-      : 'Four wolves, and they do not run. One of them steps over the ribs so that it is between you and the meat. You go back the way you came without turning round.'}</div><div class="wsub">${left > 0 ? `By the look of it, ${n} meat is gone. There may be some left tomorrow.` : 'There will be nothing to come back for.'}</div><button class="mbtn" onclick="hideModal()">Back to camp</button>`);
+      ? page('site.bear', 'A grizzly is lying on the carcass the way a dog lies on a bone. It lifts its head. You are already walking backwards.')
+      : page('site.wolves', 'Four wolves, and they do not run. One of them steps over the ribs so that it is between you and the meat. You go back the way you came without turning round.')}</div><div class="wsub">${left > 0 ? page('site.some', `By the look of it, ${n} meat is gone. There may be some left tomorrow.`, { n }) : page('site.none', 'There will be nothing to come back for.')}</div><button class="mbtn" onclick="hideModal()">Back to camp</button>`);
     return true;
   }
   const n = kind === 'wolverine' ? eats(3, 4) : eats(1, 2);
@@ -146,10 +147,10 @@ export function killSiteGuest(){
     S.stress = clamp(S.stress + 8);
     const shot = hasKit('bow') && S.arrows > 0 && S.hunt.state === 'none';
     if (shot) S.hunt = {state:'spotted', day:S.day, species:'wolverine'};
-    showModal(`<h3>Company</h3><div class="wsub">A wolverine has its whole head inside the ribs. It looks up, decides you are not worth stopping for, and goes back in. ${n} meat gone.${shot ? ' It is a clear shot, if you want it.' : ''}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+    showModal(`<h3>Company</h3><div class="wsub">${page('site.wolverine', `A wolverine has its whole head inside the ribs. It looks up, decides you are not worth stopping for, and goes back in. ${n} meat gone.`, { n })}${shot ? ` ${page('site.shot', 'It is a clear shot, if you want it.')}` : ''}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
   } else {
     const beast = GAME[site.species].label.replace(/^an? /, '');
-    showModal(`<h3>Company</h3><div class="wsub">The pine marten is sitting on your ${beast} as if it had shot it. It leaves with ${n === 1 ? 'a piece' : 'two pieces'}, unhurried, and stops once to make sure you saw.</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+    showModal(`<h3>Company</h3><div class="wsub">${page('site.marten', `The pine marten is sitting on your ${beast} as if it had shot it. It leaves with ${n === 1 ? 'a piece' : 'two pieces'}, unhurried, and stops once to make sure you saw.`, { plain: beast, n: n === 1 ? 'a piece' : 'two pieces' })}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
   }
   return true;
 }
@@ -185,7 +186,7 @@ export function showZeroMoment(){
   const m = pick(pool);
   S._lastZero = m.id;
   m.run();
-  showModal(`<h3>${m.title}</h3><div class="wsub">${m.text}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+  showModal(`<h3>${m.title}</h3><div class="wsub">${page(`zero.${m.id}`, m.text)}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
   return true;
 }
 
@@ -200,6 +201,7 @@ export function stockCountLine(loc?){
   if (line) p.line = false; else p.wire = false;
   S.stress = clamp(S.stress + 2); S.morale = clamp(S.morale - 1);
   const n = line ? S.lineStock : S.wireStock;
+  if (hasVoice()) return n <= 0 ? page(line ? 'stock.line.last' : 'stock.wire.last', '') : page(line ? 'stock.line' : 'stock.wire', '', { n });
   if (n <= 0) return line ? 'That was the last of the line. You turn the empty spool over, as if there might be some on the back.' : 'That was the last of the wire. What is out there now is all there will ever be.';
   return pickNoRepeat(line ? [
     `Damn. Line for ${n} more. You count it again, slower. Still ${n}.`,

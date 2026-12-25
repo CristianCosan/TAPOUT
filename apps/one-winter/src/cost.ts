@@ -1,5 +1,5 @@
 // What an action costs, taken out of the rules' own words.
-import { SCREEN_TEXT } from '@tapout/content';
+import { SCREEN_TEXT, tidy } from '@tapout/content';
 import { noEmo } from './plain.ts';
 
 export interface Cost { energy: number; time: string; rest: string; /** What makes it dearer than usual: night, snow, shivering. */ why: Array<keyof typeof SCREEN_TEXT.dearer> }
@@ -16,7 +16,7 @@ export function costOf(detail: string): Cost {
     else if (t && (t[1] || t[2]) && !c.time) c.time = [t[1] ? `${t[1]} h` : '', t[2] ? `${t[2]} min` : ''].filter(Boolean).join(' ');
     else rest.push(p);
   }
-  c.rest = rest.join(' · ').replace(/(\d)min\b/g, '$1 min').replace(/(\d)h\b/g, '$1 h').replace(/ to camp stock| left here/g, (t) => (t.includes('left') ? ' left' : '')).replace(/ \([^)]*%[^)]*\)/g, '');
+  c.rest = tidy(rest.join(' · ')).replace(/(\d)min\b/g, '$1 min').replace(/(\d)h\b/g, '$1 h').replace(/ to camp stock| left here/g, (t) => (t.includes('left') ? ' left' : '')).replace(/ \([^)]*%[^)]*\)/g, '');
   return c;
 }
 export const costLine = (c: Cost, withRest = true): string => [c.time, c.energy ? `${c.energy} energy` : '', withRest ? c.rest : ''].filter(Boolean).join(' · ');

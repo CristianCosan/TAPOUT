@@ -12,6 +12,8 @@ import { RULES } from './rules.ts';
 import { vehicle } from './facts.ts';
 import { showScene } from './scene.ts';
 import { log } from './setup.ts';
+import { gauge, showOutcome } from './outcome.ts';
+import { hasVoice } from './voice.ts';
 import { S } from './state.ts';
 import { afterAction, spend } from './threads.ts';
 import { showFinalStatsScreen } from './endings.ts';
@@ -69,19 +71,26 @@ export function actWriteLetter(to?: string) {
   S.letterDay = S.day;
   const notes: string[] = [];
   let text: string;
+  // The letter gets a page: nobody can read forty words off the strip.
+  const page = (name: string, before: Record<string, number>): boolean => {
+    if (!hasVoice()) return false;
+    showOutcome('letter', name, text, before, 'hideModal()', 'Fold it up');
+    return true;
+  };
+  const was = gauge();
   if (to === 'parents') {
     const home = S.home as HomeState | undefined;
     text = home && home.stage >= 1 ? w.parents.worried : w.parents.plain;
     if (home) home.pressure = clamp(home.pressure - w.parentsRelief);
     comfortResolve(2, notes);
     S.letters.push({ day: S.day, trigger: 'toParents', text, written: true });
-    log(`${heading(w, 'Mum and Dad')}<span class="equote">"${text}"</span>`, 'good');
+    if (!page('To Mum and Dad', was)) log(`${heading(w, 'Mum and Dad')}<span class="equote">"${text}"</span>`, 'good');
   } else {
     text = partnerLine(w);
     S.morale = clamp(S.morale + 3);
     comfortResolve(2, notes);
     S.letters.push({ day: S.day, trigger: 'toPartner', text, written: true });
-    log(`${heading(w, S.cast.partner)}<span class="equote">"${text}"</span> (+3 morale)`, 'good');
+    if (!page(`To ${S.cast.partner}`, was)) log(`${heading(w, S.cast.partner)}<span class="equote">"${text}"</span> (+3 morale)`, 'good');
   }
   notes.forEach((n) => log(n, 'event'));
   afterAction('letter');

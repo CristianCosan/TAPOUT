@@ -3,13 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { TAPOUT_RULES } from '@tapout/core';
 import { CAST } from '@tapout/content';
+import { wrongWith } from '../told.ts';
 import { runSolo } from './lockstep.ts';
 
-// Third-person lines that are about someone else, not the player.
-const ALLOWED = [/Let him have it/, /He looks like a Roger/, /seen bolder men/,
-  /Dan," he says/, /^"Well," he says/, /he switches it off/, /comes up the stones with his bag/, /takes his hat off/, /^He gives nothing away|He is up there\. He watches|what he made of it|he complained about it|on his snag/, /He'll ask/, /<div class="wsub">He /,
-  // The deck's own people: the face in the water, a father, a rival on the far shore, Roger, and the man in the dream.
-  /^(🎴 )?He agrees\.$/, /^His capitals lean/, /^He's planing a board/, /^Leave him something back$/, /^He says something back\.$/, /hold it for him\.$/, /steps off behind him\.$/, /^He is up there\.$/];
 /** What a player reads: the page's own copy of a scene's parts is the same words again. */
 const readable = (html: string): string => html.replace(/data-scene="[^"]*"/, '').replace(/<\/(div|h3|li|button)>/g, '\n').replace(/<[^>]+>/g, '');
 
@@ -24,9 +20,8 @@ describe('TAP / OUT runs, read back', () => {
   });
 
   it('always says "you", never "he"', () => {
-    const thirdPerson = shown
-      .flatMap((text) => readable(text).split(/(?<=[.!?])\s+|\n/))
-      .filter((sentence) => /\b(he|his|him|himself)\b/i.test(sentence) && !ALLOWED.some((ok) => ok.test(sentence)));
+    // "He" is somebody else: a line that says it has to name him first. text.test.ts asks the same of 200 runs.
+    const thirdPerson = shown.flatMap((text) => readable(text).split('\n')).filter((line) => wrongWith(line).includes('he'));
     expect(thirdPerson).toEqual([]);
   });
 

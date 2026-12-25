@@ -9,6 +9,7 @@
 import { KIT_POOL, TAPOUT_RULES, deckIds, type RuleSet } from '@tapout/core';
 import { CAST } from '@tapout/content';
 import { runSolo } from '../parity/lockstep.ts';
+import { linesOf, repeatShare, repeats as repeatsOf } from '../told.ts';
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`);
@@ -27,7 +28,6 @@ const quantile = (values: number[], q: number): number => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
 };
-const plain = (html: string): string => html.replace(/<button[\s\S]*?<\/button>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const out = (line = ''): void => { process.stdout.write(`${line}\n`); };
 
 interface DayRow { energy: number; health: number; food: number; warmth: number; morale: number; stress: number; will: number; lost: number }
@@ -41,7 +41,7 @@ let quietDays = 0, middleDays = 0;
 let forced = 0, wavered = 0, cracked = 0, promises = 0, late = 0, days = 0, hurtDays = 0, ill = 0, bigGame = 0, nobodyLeft = 0;
 
 for (let i = 0; i < seeds; i += 1) {
-  let today = 0, wav = false, cra = false, sick = false;
+  let today = 0, lateDay = 0, wav = false, cra = false, sick = false;
   const run = runSolo({ seed: `${prefix}-${i}`, kit }, {
     days: 70, persona,
     onStep: (S) => {
@@ -49,6 +49,7 @@ for (let i = 0; i < seeds; i += 1) {
       cra ||= S.resolveState === 'Cracking';
       warmth.set(S.day, [...(warmth.get(S.day) ?? []), S.warmth]);
       if (S.medicalArc) sick = true;
+      if (S._lastLateRise && S._lastLateRise !== lateDay) { lateDay = S._lastLateRise; late += 1; }
       if (S.day === today) return;
       today = S.day;
       if (S.injury) hurtDays += 1;
@@ -68,25 +69,19 @@ for (let i = 0; i < seeds; i += 1) {
   if (cra) cracked += 1;
   promises += (S.promisesFired ?? []).length;
   let dealt = 0;
-  const seen: Record<string, number> = {};
   const mine = new Set<string>();
   for (const html of run.transcript) {
     const id = html.match(/resolveCardChoice\('([^']+)'/)?.[1];
     if (id) { dealt += 1; mine.add(id); }
-    if (/couldn't make yourself move/.test(html)) late += 1;
-    for (const part of html.match(/<li[^>]*>[\s\S]*?<\/li>|<p[^>]*>[\s\S]*?<\/p>/g) ?? []) {
-      const text = plain(part).replace(/[−-]?\d+(\.\d+)?/g, '#');
-      if (text.split(' ').length >= 6) seen[text] = (seen[text] ?? 0) + 1;
-    }
   }
   for (const id of mine) cards[id] = (cards[id] ?? 0) + 1;
   // Days 8 to 20 on which the story had nothing to say.
   const told = new Set((S.cardHistory ?? []).map((c: { day: number }) => c.day));
   for (let d = 8; d <= Math.min(20, run.finalDay - 1); d += 1){ middleDays += 1; if (!told.has(d)) quietDays += 1; }
   choices.push(dealt / run.finalDay);
-  const total = Object.values(seen).reduce((a, b) => a + b, 0);
-  if (total) repeats.push(1 - Object.keys(seen).length / total);
-  for (const [text, n] of Object.entries(seen)) if (n >= 3) lineCounts[text] = (lineCounts[text] ?? 0) + n;
+  const lines = linesOf(run.told);
+  repeats.push(repeatShare(lines));
+  for (const r of repeatsOf(lines, 99)) lineCounts[r.text] = (lineCounts[r.text] ?? 0) + 1;
 }
 
 const pct = (n: number): string => `${((100 * n) / seeds).toFixed(0)}%`;

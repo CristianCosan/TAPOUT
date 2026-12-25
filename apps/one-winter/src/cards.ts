@@ -10,8 +10,9 @@ import { pictureFor } from './scene.ts';
 import { duck, music, sfx } from './sound.ts';
 import { drawBow } from './bow.ts';
 import { intro, newRun } from './start.ts';
+import { icon } from './icons.ts';
 import { G } from './state.ts';
-import { inert, noEmo } from './words.ts';
+import { inert, noEmo, plain } from './words.ts';
 
 export const VOX = new Audio();
 VOX.onplay = () => duck(true);
@@ -26,6 +27,12 @@ export function stopScene() {
 }
 /** Will is never a number: the page only says which way it went. */
 const change = (c: { what: string; n: number }): string => (c.what === 'will' ? CARD_TEXT.will[c.n > 0 ? 0 : 1]! : `${c.n > 0 ? '+' : '−'}${Math.abs(c.n)} ${c.what}`);
+/** A morning's gains and losses are pictures, not sentences: what, and how much. What broke stands behind them in two or three words. */
+const CHIP: Record<string, string> = { meat: 'meat', berries: 'berries', firewood: 'sticks', health: 'health', morale: 'morale' };
+const chips = (s): string => {
+  const c = [...(s.changes ?? []).map((x) => `<span class="${x.n > 0 ? 'up' : 'dn'}" title="${x.what}">${icon(CHIP[x.what] ?? 'eye')}${x.n > 0 ? '+' : '−'}${Math.abs(x.n)}<i>${x.what}</i></span>`), ...(s.marks ?? []).map((m) => `<span class="dn">${noEmo(m)}</span>`)];
+  return c.length ? `<div class="chg small">${c.join('')}</div>` : '';
+};
 export function showScene2(s) {
   if (cardEl.dataset.v === G.VW.modal) return;
   stopScene();
@@ -33,7 +40,7 @@ export function showScene2(s) {
   cardEl.classList.remove('wide');
   G.V12M = true;
   modalEl.classList.toggle('ending', !!G.V.over);
-  cardEl.innerHTML = `<div class="scene">${s.title ? `<h2>${s.title}</h2>` : ''}${s.lines.map((l) => `<p class="wait">${l.who && l.who !== 'You' ? `<b>${l.who}</b>` : ''}${noEmo(l.text)}</p>`).join('')}${s.changes && s.changes.length ? `<div class="chg">${s.changes.map((c) => `<span class="${(c.what === 'stress' ? -c.n : c.n) > 0 ? 'up' : 'dn'}">${change(c)}</span>`).join('')}</div>` : ''}</div>`;
+  cardEl.innerHTML = `<div class="scene">${s.title ? `<h2>${s.title}</h2>` : ''}${s.lines.map((l) => `<p class="wait">${l.who && l.who !== 'You' ? `<b>${l.who}</b>` : ''}${noEmo(l.text)}</p>`).join('')}${s.kind === 'morning' ? chips(s) : s.changes && s.changes.length ? `<div class="chg">${s.changes.map((c) => `<span class="${(c.what === 'stress' ? -c.n : c.n) > 0 ? 'up' : 'dn'}">${change(c)}</span>`).join('')}</div>` : ''}</div>`;
   const ps = [...cardEl.querySelectorAll('.scene p')],
     me: { t: ReturnType<typeof setTimeout> | number; i: number; end?: boolean } = (G.SCN = { t: 0, i: 0 });
   const done = () => {
@@ -44,7 +51,7 @@ export function showScene2(s) {
     if (cardEl.querySelector('.choice')) return;
     s.choices.forEach((c) => {
       const b = btn(
-        `<b>${noEmo(c.label)}</b>`,
+        `<b>${plain(c.label)}</b>`,
         () => {
           if (G.SCN === me) stopScene();
           cardEl.dataset.v = '';
@@ -112,7 +119,7 @@ export function showV12() {
     const n = cardEl.querySelector('#' + CSS.escape(id));
     if (!n) continue;
     if (el.innerHTML) n.innerHTML = inert(el.innerHTML);
-    else if (el.textContent) n.textContent = noEmo(el.textContent);
+    else if (el.textContent) n.textContent = plain(el.textContent);
   }
   cardEl.querySelectorAll('.mbtn').forEach((b) => b.classList.add('choice'));
   music.mood(G.V.hour >= vDusk() || G.V.hour < T.dawnHour() ? 'night' : 'day');

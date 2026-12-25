@@ -10,6 +10,7 @@ import { consumeKitStock, hasKit, log, maybeRenameSpot, registerEmptyCheck } fro
 import { iceGamble, iceSlow, rockGamble } from './ice.ts';
 import { RULES } from './rules.ts';
 import { S } from './state.ts';
+import { hasVoice, page } from './voice.ts';
 import { afterAction, spend } from './threads.ts';
 import { CARRY_CAP, MAX_LINES_TOTAL, TUNING, carryBlocked, hoursFor, rollFish } from './tuning.ts';
 import { $, hideModal, showModal } from './ui.ts';
@@ -242,10 +243,10 @@ export function iceFishAt(id?){
     const fish = rollFish();
     addMeat(fish.meat, RULES.iceFishStat ? 'iceFish' : 'net'); // LEG-008
     log(`Caught. Jigging through the hole pays off - a ${fish.name} fish, ${fish.meat} meat.`, 'good');
-    if (RULES.smallAsks) showModal(`<h3>On the line</h3><div class="wsub">The line goes, and stops, and goes again. You bring it up hand over hand: a ${fish.name} fish. +${fish.meat} meat.</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+    if (RULES.smallAsks) showModal(`<h3>On the line</h3><div class="wsub">${page('icefish', `The line goes, and stops, and goes again. You bring it up hand over hand: a ${fish.name} fish. +${fish.meat} meat.`, { size: fish.name, n: fish.meat })}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
   } else {
     log('Nothing. Two hours of jigging through the ice and nothing bites.', 'bad'); registerEmptyCheck();
-    if (RULES.smallAsks) showModal(`<h3>Nothing</h3><div class="wsub">Two hours over a hole in the ice. The hole is all you have to show for it, and it is already closing.</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+    if (RULES.smallAsks) showModal(`<h3>Nothing</h3><div class="wsub">${page('icenothing', 'Two hours over a hole in the ice. The hole is all you have to show for it, and it is already closing.')}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
   }
   afterAction('iceFish');
 }
@@ -287,9 +288,10 @@ export function actClay(){
   afterAction('clay');
 }
 export function actStream(){
-  showModal(`<h3>Drink from the stream?</h3><div class="wsub">It isn't boiled. There's a real chance it makes you sick.</div>
+  showModal(`<h3>Drink from the stream?</h3><div class="wsub">${page('water.raw', "It isn't boiled. There's a real chance it makes you sick.")}${hasVoice() && !S.rawKnown ? ` ${page('water.raw.risk', '')}` : ''}</div>
     <button class="mbtn" onclick="hideModal(); doStream()">Drink it</button>
     <button class="mbtn ghost" onclick="hideModal()">Not worth it</button>`);
+  if (hasVoice()) S.rawKnown = true;
 }
 export function doStream(){
   if (!spend(2,0.0833,true,'o')) return;

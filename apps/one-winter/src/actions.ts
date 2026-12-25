@@ -16,7 +16,7 @@ import { keepsakeRow } from './keepsakes.ts';
 import { buildingAloud } from './think.ts';
 import { clamp } from './world/ink.ts';
 import { G } from './state.ts';
-import { clockStr, durStr, noEmo } from './words.ts';
+import { clockStr, durStr, plain } from './words.ts';
 
 export const ACTIONS = {};
 export const SPOTS = {
@@ -119,7 +119,7 @@ export function avail(id) {
   const m = entryMap(),
     es = a.ids.map((i) => m.get(i)).filter((e) => e && e.visible);
   if (!es.length) return null;
-  return es.some((e) => e.enabled) ? true : noEmo(es[0].detail);
+  return es.some((e) => e.enabled) ? true : plain(es[0].detail);
 }
 export function spotOf(id) {
   const a = ACTIONS[id];
@@ -154,7 +154,7 @@ export function treeClick(i) {
     }
     G.S.target = i;
     if (!e.enabled) {
-      log(noEmo(e.detail));
+      log(plain(e.detail));
       return;
     }
     const t = treeOf(i), w0 = G.V.stock.wood + G.V.carry.wood;
@@ -177,7 +177,7 @@ export function runEntry(e, how?: Doing, after?: () => void) {
       buildCard(PATHS[e.id], e);
       return;
     }
-    log(noEmo(e.detail));
+    log(plain(e.detail));
     return;
   }
   if (e.id === 'pack') {
@@ -199,11 +199,11 @@ export function runEntry(e, how?: Doing, after?: () => void) {
     }
   }
   if (e.id === 'a-insulate' && T.jobPlan(`a-insulate.${(G.V.insulation | 0) + 1}`)) {
-    jobCard(`a-insulate.${(G.V.insulation | 0) + 1}`, noEmo(e.label), e);
+    jobCard(`a-insulate.${(G.V.insulation | 0) + 1}`, plain(e.label), e);
     return;
   }
   if (T.jobPlan && T.jobPlan(e.id)) {
-    jobCard(e.id, noEmo(e.label), e);
+    jobCard(e.id, plain(e.label), e);
     return;
   }
   closeModal();
@@ -222,7 +222,7 @@ export function runEntry(e, how?: Doing, after?: () => void) {
 }
 export function entryBtn(e) {
   const b = btn(
-    `<b>${noEmo(e.label)}</b>${e.detail ? `<small>${noEmo(e.detail)}</small>` : ''}`,
+    `<b>${plain(e.label)}</b>${e.detail ? `<small>${plain(e.detail)}</small>` : ''}`,
     () => {
       closeModal();
       runEntry(e);
@@ -300,7 +300,7 @@ export function buildCard(path, e) {
       'choice',
     );
     b.disabled = !(T.jobPlan(key) || {}).open || !e.enabled;
-    if (b.disabled && e.detail) b.innerHTML += `<small>${noEmo(e.detail)}</small>`;
+    if (b.disabled && e.detail) b.innerHTML += `<small>${plain(e.detail)}</small>`;
     cardEl.appendChild(b);
   }
   cardEl.appendChild(backBtn('Back', closeModal));

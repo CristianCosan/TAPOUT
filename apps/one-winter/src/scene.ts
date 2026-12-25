@@ -280,7 +280,7 @@ function cardPicture(ms: number): void {
   }
   // His whole length always, then whatever the card is about, then a little air.
   const f = framed.now?.() ?? null, k = w / h, far = f && 'w' in f ? f : null, q = f && 'l' in f ? f : null;
-  const b = { l: Math.min(him.x - 60, q?.l ?? 1e9), r: Math.max(him.x + 60, q?.r ?? 0), t: Math.min(him.y - 206, q?.t ?? 1e9), b: Math.max(him.y + 20, q?.b ?? 0) };
+  const b = { l: Math.min(him.x - 60, q?.l ?? 1e9), r: Math.max(him.x + 60, q?.r ?? 0), t: Math.min(him.y - 230, q?.t ?? 1e9), b: Math.max(him.y + 20, q?.b ?? 0) };
   const ww = Math.min(stage.view.w, stage.view.h * k, far ? far.w : Math.max(620, b.r - b.l + 80, (b.b - b.t) * k)), wh = ww / k;
   const wx = clamp((far ? far.x : (b.l + b.r) / 2) - ww / 2, x, x + stage.view.w - ww), wy = clamp(far ? far.top : b.b - wh, y, y + stage.view.h - wh);
   c.getContext('2d')!.drawImage(live, (wx - x) * s, (wy - y) * s, ww * s, wh * s, 0, 0, c.width, c.height);

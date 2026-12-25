@@ -7,6 +7,7 @@ import { looseNotice } from './food.ts';
 import { duskHour } from './helpers.ts';
 import { RULES } from './rules.ts';
 import { S } from './state.ts';
+import { hasVoice, page } from './voice.ts';
 import { TUNING } from './tuning.ts';
 import { showModal } from './ui.ts';
 
@@ -25,15 +26,17 @@ export function nightCheck(){
   if (!RULES.sirNights || !S || S.over) return false;
   if (S.morning && deckCheck()) return true; // a card in the night comes before the morning, and nothing between them
   if (S.hour >= TUNING.sirNights.hardStopHour){
-    showModal(`<h3>Lights out</h3><div class="wsub" id="draggedText">With the last bits of energy you drag your tired body back to the shelter and fall asleep.</div><button class="mbtn" onclick="hideModal(); forcedSleep()">Sleep</button>`);
+    showModal(`<h3>Lights out</h3><div class="wsub" id="draggedText">${page('dragged', 'With the last bits of energy you drag your tired body back to the shelter and fall asleep.')}</div><button class="mbtn" onclick="hideModal(); forcedSleep()">Sleep</button>`);
     return true;
   }
   if (showZeroMoment()) return true;
   if (looseNotice()) return true;
   if (S.hour >= darkHour() && S.darkNoticeDay !== S.day){
     S.darkNoticeDay = S.day;
-    const fear = duskFear();
-    showModal(`<h3>It's getting dark</h3>${fear ? `<div class="wsub" id="duskFear">${fear}</div>` : ''}<div class="wsub">From now on, being up costs more energy, and more the later it gets. At midnight your body decides for you.</div><button class="mbtn" onclick="hideModal()">Okay</button>`);
+    // The first evening says what the dark costs; after that you know.
+    const fear = S.darkKnown || !hasVoice() ? duskFear() : '';
+    showModal(`<h3>It's getting dark</h3>${fear ? `<div class="wsub" id="duskFear">${fear}</div>` : ''}${hasVoice() && fear ? '' : `<div class="wsub">${page(S.darkKnown ? 'dark' : 'dark.first', 'From now on, being up costs more energy, and more the later it gets. At midnight your body decides for you.')}</div>`}<button class="mbtn" onclick="hideModal()">Okay</button>`);
+    if (hasVoice()) S.darkKnown = true;
     return true;
   }
   return deckCheck();

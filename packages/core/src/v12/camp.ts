@@ -19,6 +19,8 @@ import { S } from './state.ts';
 import { afterAction, spend, spendOrDebt, tickShiverClear } from './threads.ts';
 import { FIRE_LIGHT, SIR_TIMES, STOVE, hoursFor, BUILD_NEED, CACHE_COST, CACHE_NEED, DRINK_LINES, DUGOUT_NEED, dugoutStep, EAT_BERRIES, EAT_COOKED, EAT_SMOKED, FIREPIT_COST, FIREPIT_NEED, HUGE_RACK_CAP, HUGE_RACK_COST, ICE_CACHE_COST, RATIONS, ICE_CACHE_NEED, RACK_CAP, RACK_COST, SHELTERS, SHELTER_COST, TUNING, WEATHER } from './tuning.ts';
 import { render, sfxBuild, sfxCooking, sfxDrink, sfxEat, sfxFireLight, showModal } from './ui.ts';
+import { sayLine } from './book.ts';
+import { hasVoice, nowSaid, ourWay, page, tell, unsaid } from './voice.ts';
 import { triggerBearDread } from './worry.ts';
 // ============================== actions: camp ==============================
 export function fireCap(){ return [8,12,16][S.firepitTier]; }
@@ -125,7 +127,7 @@ export function doCookMeal(){
   return true;
 }
 export function confirmCookSpoiled(){
-  showModal(`<h3>That meat has turned</h3><div class="wsub">Cooking won't fully save meat this far gone. Use it anyway, or throw it out?</div>
+  showModal(`<h3>That meat has turned</h3><div class="wsub">${page('food.turnedcook', "Cooking won't fully save meat this far gone. Use it anyway, or throw it out?")}</div>
     <button class="mbtn" onclick="hideModal(); cookSpoiledAnyway()">Cook it anyway</button>
     <button class="mbtn ghost" onclick="hideModal(); discardSpoiledMeatUI()">Throw it out</button>`);
 }
@@ -156,7 +158,7 @@ export function actSmokeHuge(){
   doSmoke(false, 'huge');
 }
 export function confirmSmokeSpoiled(which?){
-  showModal(`<h3>That meat has turned</h3><div class="wsub">Smoking won't save meat this far gone - it'll just contaminate the whole batch. Smoke it anyway, or throw the spoiled portion out first?</div>
+  showModal(`<h3>That meat has turned</h3><div class="wsub">${page('food.turnedsmoke', "Smoking won't save meat this far gone - it'll just contaminate the whole batch. Smoke it anyway, or throw the spoiled portion out first?")}</div>
     <button class="mbtn" onclick="hideModal(); doSmoke(true,'${which}')">Smoke it anyway</button>
     <button class="mbtn ghost" onclick="hideModal(); discardSpoiledMeatUI()">Throw out the spoiled part first</button>`);
 }
@@ -276,9 +278,11 @@ export function actAxeHandleBreak(){
   if (hurtHand){
     S.injury = {type:'wrist', days:3}; S.tot.injuries++;
     S.stress = clamp(S.stress+12); S.morale = clamp(S.morale-8);
-    showModal(`<h3>The handle splits</h3><div class="wsub">Mid-swing, the axe handle gives out - old wood, one too many storms. The head glances and catches your wrist wrong.</div><ul><li>Sprained wrist (3 days) - hand work costs more until it heals.</li><li>No real wood-cutting until you carve and haft a new handle.</li></ul><button class="mbtn" onclick="hideModal()">Continue</button>`);
+    if (hasVoice()) showModal(`<h3>The handle splits</h3><div class="wsub">${page('axe.wrist', '')}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+    else showModal(`<h3>The handle splits</h3><div class="wsub">Mid-swing, the axe handle gives out - old wood, one too many storms. The head glances and catches your wrist wrong.</div><ul><li>Sprained wrist (3 days) - hand work costs more until it heals.</li><li>No real wood-cutting until you carve and haft a new handle.</li></ul><button class="mbtn" onclick="hideModal()">Continue</button>`);
   } else {
-    showModal(`<h3>The handle splits</h3><div class="wsub">Mid-swing, the haft gives out - old wood, one too many storms. You get lucky and the head just drops.</div><ul><li>No real wood-cutting until you carve and haft a new handle.</li></ul><button class="mbtn" onclick="hideModal()">Continue</button>`);
+    if (hasVoice()) showModal(`<h3>The handle splits</h3><div class="wsub">${page('axe.luck', '')}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+    else showModal(`<h3>The handle splits</h3><div class="wsub">Mid-swing, the haft gives out - old wood, one too many storms. You get lucky and the head just drops.</div><ul><li>No real wood-cutting until you carve and haft a new handle.</li></ul><button class="mbtn" onclick="hideModal()">Continue</button>`);
   }
   afterAction('axebreak');
 }
@@ -296,7 +300,8 @@ export function actBootFailure(){
   S.chains.boot = {day:S.day};
   S.gear.boots = 0;
   if (hasTrait('handy')) S.morale = clamp(S.morale - 4);
-  showModal(`<h3>Your boots give out</h3><div class="wsub">The sole finally separates. Every step now means wet, frozen feet.</div><ul><li>Cold feet - extra warmth loss while moving, and a frostbite risk until it's fixed.</li><li>Improvise a repair with hide.</li></ul><button class="mbtn" onclick="hideModal()">Continue</button>`);
+  if (hasVoice()) showModal(`<h3>Your boots give out</h3><div class="wsub">${page('boots.gone', '')}</div><button class="mbtn" onclick="hideModal()">Continue</button>`);
+  else showModal(`<h3>Your boots give out</h3><div class="wsub">The sole finally separates. Every step now means wet, frozen feet.</div><ul><li>Cold feet - extra warmth loss while moving, and a frostbite risk until it's fixed.</li><li>Improvise a repair with hide.</li></ul><button class="mbtn" onclick="hideModal()">Continue</button>`);
   afterAction('bootfail');
 }
 export function actRepairBoots(){
@@ -535,8 +540,15 @@ export function actConfess(){
     `Doing this for ${whoLabel('anyone, really')}, when it comes down to it.`,
     `Some days ${FEAR_LABEL[S.backstory.fear]||'the fear'} feels closer than others. Today it was close.`,
   ];
-  let text = `${pick(openers)} ${pick(stateLines)} ${pick(closers)}`;
-  if (RULES.homeThread){ const home = homeConfess(); if (home) text += ` ${home}`; }
+  let text;
+  if (hasVoice()){
+    // Never the same sentence into the camera twice in twelve days, so some evenings are short.
+    const parts = [unsaid(openers.slice(1)), unsaid(stateLines), unsaid(closers)].map((p, i) => (p.length ? pick(p) : i === 0 ? openers[0] : ''));
+    if (rand() < 0.4) parts[0] = openers[0];
+    nowSaid(...parts.filter((p) => p && p !== openers[0]));
+    text = parts.filter(Boolean).map(ourWay).join(' ');
+  } else text = `${pick(openers)} ${pick(stateLines)} ${pick(closers)}`;
+  if (RULES.homeThread){ const home = homeConfess(); if (home && (!hasVoice() || unsaid([home]).length)){ text += ` ${home}`; if (hasVoice()) nowSaid(home); } }
   S.confessionals.push({day:S.day, text});
   const dm = 3 + Math.floor(rand()*4);
   S.morale = clamp(S.morale + dm); S.stress = clamp(S.stress - 5);
@@ -644,6 +656,21 @@ export function actSitWatch(){
   if (!spend(0, 0.5, false, '')) return;
   S.sitsToday = (S.sitsToday||0) + 1;
   const fresh = S.sitsToday <= 2;
+  if (hasVoice()){
+    let sort = 'sit';
+    if (fresh){
+      S.morale = clamp(S.morale + (hasTrait('restless') ? 0 : 1));
+      if (RULES.homeThread) homeSit();
+      if (rand() < 0.15){
+        if (S.loc === 'shore' && S.shoreSpots.length && !S.winter){ const sp = pick(S.shoreSpots); sp.noLuck = Math.max(0, sp.noLuck - 2); sort = 'sit.fish'; }
+        else if (S.loc === 'woods' && S.hunt.state === 'none'){ S.hunt = {state:'tracks', day:S.day, species:''}; sort = 'sit.tracks'; }
+        else if (S.loc === 'camp') sort = 'sit.air';
+      }
+    }
+    tell(sayLine(sort) ?? sayLine('sit'));
+    afterAction('sitwatch');
+    return;
+  }
   let msg;
   if (!fresh){
     msg = 'You sit a while longer, but the stillness has already said what it had to say today.';
@@ -752,7 +779,7 @@ export function eatRation(){
 }
 export function confirmEatSpoiled(kind?){
   const label = kind==='cooked' ? 'This meal has been sitting too long and has turned.' : 'These berries have gone past safe - soft, sour, wrong.';
-  showModal(`<h3>Risky food</h3><div class="wsub">${label} Eating it could cost you 2-3 days of sickness. Is it worth it?</div>
+  showModal(`<h3>Risky food</h3><div class="wsub">${page('food.risky', `${label} Eating it could cost you 2-3 days of sickness. Is it worth it?`, { what: page(kind === 'cooked' ? 'food.meat' : 'food.berries', '') })}</div>
     <button class="mbtn" onclick="hideModal(); eatSpoiledAnyway('${kind}')">Eat it anyway</button>
     <button class="mbtn ghost" onclick="hideModal(); discardSpoiled('${kind}')">Throw it out</button>`);
 }

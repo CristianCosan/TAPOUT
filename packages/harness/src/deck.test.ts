@@ -1,13 +1,14 @@
 // One deck (brief 11, rule `oneDeck`): sixty-five cards, in our words, dealt all day by one set of rules.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { deckIds, setBook, setDeck, setPresenter, startRun, TAPOUT_RULES, V12_RULES, type RuleSet, type Run } from '@tapout/core';
-import { BOOK, CAST, DECK, RETOLD } from '@tapout/content';
+import { deckIds, setBook, setVoice, setDeck, setPresenter, startRun, TAPOUT_RULES, V12_RULES, type RuleSet, type Run } from '@tapout/core';
+import { BOOK, TELLINGS, CAST, DECK, RETOLD } from '@tapout/content';
 import { runSolo } from './parity/lockstep.ts';
 
 let modal: string | null = null;
 beforeEach(() => {
   modal = null;
   setBook(BOOK);
+  setVoice(TELLINGS);
   setDeck(DECK, RETOLD);
   setPresenter({ showModal: (html) => (modal = html), hideModal: () => (modal = null) });
 });

@@ -1,10 +1,11 @@
 // The A items of the brief (6.1): the broken moments of the first and last five minutes, each with its test.
 // What needs whole runs to prove is in broken-runs.ts, played by the four broken-runs-*.test.ts files at once.
-import { TAPOUT_RULES, KIT_POOL, ambientTempC, readScene, seasonNow, setBook, setDeck, startRun, type Scene } from '@tapout/core';
-import { BOOK, CAST, DECK, RETOLD, INTRO_KITCHEN } from '@tapout/content';
+import { TAPOUT_RULES, KIT_POOL, ambientTempC, readScene, seasonNow, setBook, setVoice, setDeck, startRun, type Scene } from '@tapout/core';
+import { BOOK, TELLINGS, CAST, DECK, RETOLD, INTRO_KITCHEN } from '@tapout/content';
 import { describe, expect, it } from 'vitest';
 
 setBook(BOOK);
+setVoice(TELLINGS);
 setDeck(DECK, RETOLD);
 
 const KIT = (KIT_POOL as Array<{ id: string; std?: boolean }>).filter((k) => k.std).map((k) => k.id);

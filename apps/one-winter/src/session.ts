@@ -12,7 +12,7 @@ import {
   readScene,
   restoreRun,
   rivalsShown,
-  setBook,
+  setBook, setVoice,
   setDeck,
   setPresenter,
   snapshotRun,
@@ -22,7 +22,7 @@ import {
   type RunSnapshot,
   type Scene,
 } from '@tapout/core';
-import { BOOK, CAST, DECK, RETOLD, GAME_VERSION, P1, THOUGHT_TIMING } from '@tapout/content';
+import { BOOK, TELLINGS, CAST, DECK, RETOLD, GAME_VERSION, P1, THOUGHT_TIMING } from '@tapout/content';
 import { logError } from './crash.ts';
 import { RESTORED_FROM, RUN_KEY, SaveStore } from './saves.ts';
 
@@ -118,6 +118,7 @@ export class Session {
 
   constructor(private readonly storage: Storage | null) {
     setBook(BOOK);
+    setVoice(TELLINGS);
     setDeck(DECK, RETOLD);
     this.saves = new SaveStore<SaveBody>(storage, GAME_VERSION);
     setPresenter({

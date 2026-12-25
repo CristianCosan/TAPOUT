@@ -1,8 +1,8 @@
 import { T } from './engine.ts';
-import { noEmo } from './plain.ts';
+import { noEmo, plain } from './plain.ts';
 import { G } from './state.ts';
 
-export { noEmo };
+export { noEmo, plain };
 
 export const deg = (v) => (v < 0 ? '−' + -v : v) + ' °C';
 export const dusk = () => (G.VW ? T.duskHour() : 19);
@@ -15,7 +15,8 @@ export const hhmm = (h) => {
 };
 export const clockStr = () => `${hhmm(G.S.hour)} · ${partOfDay()}`;
 export const durStr = (h) => (h < 1 ? `${Math.round(h * 60)} min` : `${h % 1 ? (h | 0) + '½' : h} h`);
-export const inert = (h) => noEmo(h).replace(/\sonclick="/g, ' data-handler="');
+/** A window of v12's, made safe to draw: its clicks are kept as data, and the words between the tags are made plain. */
+export const inert = (h) => noEmo(h).replace(/\sonclick="/g, ' data-handler="').replace(/(^|>)([^<>]+)(?=<|$)/g, (_, a, t) => a + plain(t));
 export const WXL = () => {
   if (!G.V) return '';
   const t = Math.round(T.ambientTempC()),

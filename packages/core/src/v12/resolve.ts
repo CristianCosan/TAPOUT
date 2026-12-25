@@ -8,6 +8,7 @@ import { clamp, pick } from './helpers.ts';
 import { hasTrait } from './interior.ts';
 import { sensitivityMul } from './setup.ts';
 import { S } from './state.ts';
+import { page } from './voice.ts';
 import { RULES } from './rules.ts';
 import { TUNING } from './tuning.ts';
 // ============================== v6.2: resolve - the will to stay ==============================
@@ -50,9 +51,9 @@ export function maybeGeneratePromise(notes?){
   if (S.resolveState !== 'Wavering' && S.resolveState !== 'Cracking') return;
   if (rand() > (RULES.willToStay ? TUNING.will.promiseChance[S.resolveState === 'Cracking' ? 1 : 0] : 0.35)) return;
   const options = [];
-  if (S.hadFirstRaid) options.push({key:'marten', text:`If ${S.martenNamed} takes anything else out of my stores, I swear-`, deadline:S.day+2, checkType:'raid'});
-  options.push({key:'meatless', text:`If I'm still meatless by day ${S.day+2}, that's it.`, deadline:S.day+2, checkType:'meatless'});
-  options.push({key:'soaked', text:`One more night soaked through like this and I'm done.`, deadline:S.day+1, checkType:'soaked'});
+  if (S.hadFirstRaid) options.push({key:'marten', text:page('promise.raid', `If ${S.martenNamed} takes anything else out of my stores, I swear-`), deadline:S.day+2, checkType:'raid'});
+  options.push({key:'meatless', text:page('promise.meatless', `If I'm still meatless by day ${S.day+2}, that's it.`, { n: S.day+2 }), deadline:S.day+2, checkType:'meatless'});
+  options.push({key:'soaked', text:page('promise.soaked', `One more night soaked through like this and I'm done.`), deadline:S.day+1, checkType:'soaked'});
   if (!options.length) return;
   S.promise = pick(options);
   S.promiseWarningsGiven = (S.promiseWarningsGiven||0) + 1;

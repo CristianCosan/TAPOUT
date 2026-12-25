@@ -103,4 +103,20 @@ had; and a building window you had open now comes back too.
 Checked: 17 new tests, parity unchanged, about 1.5 cards a day, 3 to 5% of the days 8 to 20 without one, and whole runs
 through the real screen, closed and opened again on the way.
 
-Next: stage 8, the writing.
+## Stage 8 · The writing · done 25 December 2026
+
+Done: every sentence the old game wrote for itself now goes through one place (`packages/core/src/v12/voice.ts`, rule
+`oneVoice`). It matches the old sentence to a pool of new lines and picks one that is true today and hasn't been said for
+twelve days, or stays silent. The book now holds about 2,100 lines, most of them new, in `packages/content/src/lines/`: 178 morning thoughts, 80 dreams, 146
+places by weather, hour and season, 81 for sitting still, 46 for the marten and the dry ones, six or more for every
+trouble with a beginning, a middle, a too-long and an end, ten for every empty snare. Each carries when it may be said.
+A morning is one short page of at most 60 words: the night, you, the day, with the gains and losses as small pictures.
+Coming to a place, a job done, a shot, a letter, a sickness, the first snow: all new. A card that comes twice comes in
+other words. The kit, the conditions, the prices and the job windows lost their old shorthand (`said.ts`).
+Found on the way and fixed: dreams were chosen every night and never shown; the marten's lines could read as if they
+were about you; twelve dry lines had no way into the game.
+Checked: `text.test.ts` plays 200 runs and fails on a line repeated inside twelve days, "he" for the player, an emoji, a
+long dash, a decimal, something that isn't there in that run, or three mornings that start the same way. Repeated lines
+in a run went from 70% to 2%. One whole run read from start to finish, and half of two more. `npm run words` shows what a run says.
+
+Next: stage 9, the numbers.
