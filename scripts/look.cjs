@@ -1,11 +1,11 @@
 // Pictures of the game at any moment, in any screen size. Needs Node 22 and Playwright (npm i playwright).
 //
-// First build the page (this also puts the current rules into it):  node apps/desktop/scripts/copy-renderer.cjs
+// First build the page:  npm run build
 //
-//   node look.cjs apps/desktop/renderer <output folder>
+//   node look.cjs apps/one-winter/dist/page <output folder>
 //       the ten reference pictures (the ones in screens-now/)
 //
-//   node look.cjs apps/desktop/renderer <output folder> 1080x1920 '{"loc":"camp","day":16,"hour":11,"weather":"storm","winter":true}'
+//   node look.cjs apps/one-winter/dist/page <output folder> 1080x1920 '{"loc":"camp","day":16,"hour":11,"weather":"storm","winter":true}'
 //       one picture of any moment. The last part is laid over the state of a fresh run, so anything in it can be set:
 //       loc camp|shore|woods, day, hour, weather clear|overcast|rain|snow|storm|cold, winter, structure 0-3, firepitTier 0-2,
 //       rackTier 0-2, cacheTier 0-3, fireH, stock {wood,firewood,rocks,moss,clay}, health, hunger, thirst, warmth, morale,

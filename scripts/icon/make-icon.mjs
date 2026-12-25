@@ -42,5 +42,5 @@ images.forEach((img, i) => {
 mkdirSync(`${root}apps/desktop/build`, { recursive: true });
 writeFileSync(`${root}apps/desktop/build/icon.ico`, Buffer.concat([header, ...images]));
 writeFileSync(`${root}apps/desktop/build/icon.png`, big);
-writeFileSync(`${root}apps/game/public/favicon.png`, images[SIZES.indexOf(64)]);
+writeFileSync(`${root}apps/one-winter/public/favicon.png`, images[SIZES.indexOf(64)]);
 console.log('icon.ico', SIZES.join(', '), '+ icon.png 512 + favicon.png 64');

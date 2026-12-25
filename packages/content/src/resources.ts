@@ -1,5 +1,5 @@
 // Every resource as a picture, and what it is for when you hover it (rc.2, Sir's first run).
-// The pictures are drawn in code (apps/game/src/ui/icons.tsx); these are their names and words.
+// The pictures are drawn in code (apps/one-winter/src/art.ts); these are their names and words.
 
 export type ResourceId =
   | 'wood'

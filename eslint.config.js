@@ -13,10 +13,6 @@ export default tseslint.config(
       'legacy/**',
       'scripts/**',
       'docs/**',
-      // One Winter: the generated rules bundle, the page fragment spliced into game.html, and its build scripts.
-      'apps/desktop/one-winter/rules.js',
-      'apps/desktop/one-winter/src/*.js',
-      'apps/desktop/one-winter/src/*.mjs',
     ],
   },
   js.configs.recommended,
@@ -52,6 +48,10 @@ export default tseslint.config(
       // False positive: v12 chains `rand() < p` checks, which are different draws each time.
       'no-dupe-else-if': 'off',
     },
+  },
+  {
+    files: ['apps/one-winter/build.mjs'],
+    languageOptions: { globals: { URL: 'readonly', process: 'readonly', console: 'readonly' } },
   },
   {
     files: ['packages/harness/**/*.ts'],

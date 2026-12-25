@@ -29,8 +29,9 @@ npm run check        # lint, types, tests. Before every commit
 npm run parity       # the port against the original game
 npm run shape        # plays 150 runs, prints the shape of a run and a report card against the targets
 npm run soak         # long random runs, looking for crashes and dead ends
-node apps/desktop/one-winter/src/splice.mjs     # after editing src/full.js
-node apps/desktop/scripts/copy-renderer.cjs     # builds the page into apps/desktop/renderer/index.html
+npm run dev          # the page at http://localhost:5173, rebuilt on every change
+npm run build        # apps/one-winter/dist: page/ (web and Windows) and TAP-OUT-<version>.html (one file, offline)
+node scripts/look.cjs apps/one-winter/dist/page <folder>   # ten pictures; look.cjs explains how to set any moment
 npm run package:win  # the Windows .exe (GitHub does this on every push to main)
 ```
 
@@ -41,8 +42,7 @@ legacy/                     v12, read-only
 packages/core               the rules: v12's code, plus our switches (src/v12/rules.ts, tuning.ts, asks.ts)
 packages/content            the words, the cast, the build jobs
 packages/harness            test players, parity, soak, npm run shape
-apps/desktop/one-winter     the game the player sees: game.html, src/full.js, fonts
-apps/desktop                the Windows app
-apps/game                   the dead 3D version; session.ts, saves.ts and public/voice are still used
+apps/one-winter             the game the player sees: small TypeScript files, style.css, fonts, recordings
+apps/desktop                the Windows app around that page
 docs/                       decisions, status, plan, store page
 ```

@@ -9,11 +9,11 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace @tapout/game",
-    "build": "npm run build --workspace @tapout/game",
-    "desktop": "npm run build && npm run start --workspace @tapout/desktop",
-    "package:win": "npm run build && npm run package:win --workspace @tapout/desktop",
-    "typecheck": "tsc -p packages/core && tsc -p packages/content && tsc -p packages/harness && tsc -p apps/game && tsc -p tests",
+    "dev": "npm run dev --workspace @tapout/one-winter",
+    "build": "npm run build --workspace @tapout/one-winter",
+    "desktop": "npm run start --workspace @tapout/desktop",
+    "package:win": "npm run package:win --workspace @tapout/desktop",
+    "typecheck": "tsc -p packages/core && tsc -p packages/content && tsc -p packages/harness && tsc -p apps/one-winter && tsc -p tests",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck && npm run test",
@@ -28,8 +28,7 @@
     "table": "tsx packages/harness/src/tools/table.cli.ts",
     "voice:lines": "tsx packages/harness/src/tools/voice-lines.cli.ts",
     "icon": "node scripts/icon/make-icon.mjs",
-    "cover": "node scripts/icon/make-cover.mjs",
-    "notices": "node scripts/legal/notices.mjs"
+    "cover": "node scripts/icon/make-cover.mjs"
   },
   "engines": {
     "node": ">=22"

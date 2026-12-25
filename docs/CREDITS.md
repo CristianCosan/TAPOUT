@@ -32,7 +32,7 @@ the store cover is a screenshot of the game with the title over it.
 ## Voice
 
 Dan's spoken thoughts (D-067, from build 0.0.57) are recorded with tools that run on the build
-machine; only the finished recordings (`apps/game/public/voice/*.ogg`) ship with the game.
+machine; only the finished recordings (`apps/one-winter/public/voice/*.ogg`) ship with the game.
 
 | What | Source | Licence |
 |---|---|---|

@@ -38,4 +38,12 @@ and the land is autumn until the run says otherwise. Lines come from a book with
 a thousand runs with `last-one.cli.ts`, parity 10 of 10, pictures in `docs/pictures/stage-2/`. A8, the screen that
 doesn't fit, has its first fix (the numbers fit their box); the three shapes themselves are stage 5.
 
-Next: stage 3, the page taken apart.
+## Stage 3 · The page taken apart · done 25 December 2026
+
+Done: the one 1,500-line page is now `apps/one-winter`, thirty small TypeScript files with the session, the saves, the
+fonts and every recording beside them. One command, `npm run build`, makes a folder (for a web link and the Windows app)
+and one file with the voice inside that opens with a double-click. The dead 3D version is deleted. Nothing looks
+different yet. Checked: the ten pictures against the ones from stage 2 (only the weather and the random trees moved),
+202 tests, parity 10 of 10, the single file opened from disk with the network off: start button after 0.9 seconds.
+
+Next: stage 4, the man, the light, the seasons.

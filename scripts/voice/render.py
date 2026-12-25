@@ -12,7 +12,7 @@ Setup, once (free; Kokoro-82M is Apache-2.0):
   https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
 Then:
   npm run voice:lines -- /tmp/lines.json
-  .venv/bin/python scripts/voice/render.py --model DIR --lines /tmp/lines.json --out apps/game/public/voice
+  .venv/bin/python scripts/voice/render.py --model DIR --lines /tmp/lines.json --out apps/one-winter/public/voice
 Lines whose words have not changed are skipped (manifest.json holds a hash per line).
 """
 
