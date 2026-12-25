@@ -1,3 +1,4 @@
+import { CARD_TEXT } from '@tapout/content';
 import { clipUrl } from './voice.ts';
 import { btn, cardEl, modalEl, openModal } from './dom.ts';
 import { KIT_UNLOCK, kitDo, kitName } from './kit.ts';
@@ -6,12 +7,15 @@ import { prefetch } from './map.ts';
 import { saveMeta } from './prefs.ts';
 import { SES, T, vDusk } from './run.ts';
 import { pictureFor } from './scene.ts';
-import { music, sfx } from './sound.ts';
+import { duck, music, sfx } from './sound.ts';
+import { drawBow } from './bow.ts';
 import { intro, newRun } from './start.ts';
 import { G } from './state.ts';
 import { inert, noEmo } from './words.ts';
 
 export const VOX = new Audio();
+VOX.onplay = () => duck(true);
+VOX.onpause = () => duck(false);
 export function stopScene() {
   if (G.SCN) {
     clearTimeout(G.SCN.t);
@@ -20,6 +24,8 @@ export function stopScene() {
   VOX.pause();
   modalEl.classList.remove('ending');
 }
+/** Will is never a number: the page only says which way it went. */
+const change = (c: { what: string; n: number }): string => (c.what === 'will' ? CARD_TEXT.will[c.n > 0 ? 0 : 1]! : `${c.n > 0 ? '+' : '−'}${Math.abs(c.n)} ${c.what}`);
 export function showScene2(s) {
   if (cardEl.dataset.v === G.VW.modal) return;
   stopScene();
@@ -27,7 +33,7 @@ export function showScene2(s) {
   cardEl.classList.remove('wide');
   G.V12M = true;
   modalEl.classList.toggle('ending', !!G.V.over);
-  cardEl.innerHTML = `<div class="scene">${s.title ? `<h2>${s.title}</h2>` : ''}${s.lines.map((l) => `<p class="wait">${l.who && l.who !== 'You' ? `<b>${l.who}</b>` : ''}${noEmo(l.text)}</p>`).join('')}${s.changes && s.changes.length ? `<div class="chg">${s.changes.map((c) => `<span class="${(c.what === 'stress' ? -c.n : c.n) > 0 ? 'up' : 'dn'}">${c.n > 0 ? '+' : '−'}${Math.abs(c.n)} ${c.what}</span>`).join('')}</div>` : ''}</div>`;
+  cardEl.innerHTML = `<div class="scene">${s.title ? `<h2>${s.title}</h2>` : ''}${s.lines.map((l) => `<p class="wait">${l.who && l.who !== 'You' ? `<b>${l.who}</b>` : ''}${noEmo(l.text)}</p>`).join('')}${s.changes && s.changes.length ? `<div class="chg">${s.changes.map((c) => `<span class="${(c.what === 'stress' ? -c.n : c.n) > 0 ? 'up' : 'dn'}">${change(c)}</span>`).join('')}</div>` : ''}</div>`;
   const ps = [...cardEl.querySelectorAll('.scene p')],
     me: { t: ReturnType<typeof setTimeout> | number; i: number; end?: boolean } = (G.SCN = { t: 0, i: 0 });
   const done = () => {
@@ -118,7 +124,12 @@ cardEl.addEventListener('click', (e) => {
   e.preventDefault();
   sfx('step');
   cardEl.dataset.v = '';
-  SES.click(t.getAttribute('data-handler'));
+  const what = t.getAttribute('data-handler') ?? '';
+  // The shot itself is his: the card goes, the bow comes up, and the rest follows the arrow.
+  if (/^hideModal\(\); ?fireShot\(\)$/.test(what)) {
+    SES.click('hideModal()');
+    drawBow(() => SES.click('fireShot()'));
+  } else SES.click(what);
 });
 export function showEnd() {
   stopScene();

@@ -58,12 +58,15 @@ export function build() {
   const master = ac.createGain();
   master.gain.value = 0.9;
   master.connect(comp);
+  // Everything but his voice goes through here, so it can step back when he speaks.
+  const bed = ac.createGain();
+  bed.connect(master);
   const music = ac.createGain();
   music.gain.value = G.PREFS.music / 100;
-  music.connect(master);
+  music.connect(bed);
   const amb = ac.createGain();
   amb.gain.value = G.PREFS.amb / 100;
-  amb.connect(master);
+  amb.connect(bed);
   const rev = ac.createConvolver();
   const len = (ac.sampleRate * 4.8) | 0,
     b = ac.createBuffer(2, len, ac.sampleRate);
@@ -79,7 +82,7 @@ export function build() {
   const noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
   const nd = noise.getChannelData(0);
   for (let i = 0; i < nd.length; i++) nd[i] = R() * 2 - 1;
-  return { ac, music, amb, rev, noise };
+  return { ac, music, amb, rev, noise, bed };
 }
 export const NOTES = [146.83, 174.61, 196, 220, 261.63, 293.66, 349.23, 392, 440, 523.25, 587.33];
 export const bufs = {};
@@ -333,6 +336,39 @@ export function burst(t, dur, type, freq, peak) {
   g.connect(G.A.amb);
   s.start(t, R() * 2, dur + 0.05);
 }
+/** Six decibels down while somebody speaks. */
+export function duck(on: boolean): void {
+  if (G.A?.bed) G.A.bed.gain.setTargetAtTime(on ? 0.5 : 1, G.A.ac.currentTime, on ? 0.12 : 0.5);
+}
+/** One boot, on whatever it comes down on. */
+export function footstep(on: 'snow' | 'stones' | 'leaves' | 'moss', loud = 1): void {
+  if (!G.A || !G.A.running) return;
+  const t = G.A.ac.currentTime + 0.01, v = (0.75 + R() * 0.5) * loud;
+  if (on === 'snow') {
+    // Two small creaks: the crust, then the weight.
+    burst(t, 0.1, 'bandpass', 2300 + R() * 500, 0.1 * v);
+    burst(t + 0.06, 0.13, 'bandpass', 1300 + R() * 300, 0.12 * v);
+  } else if (on === 'stones') {
+    burst(t, 0.05, 'bandpass', 2700 + R() * 900, 0.12 * v);
+    burst(t + 0.03 + R() * 0.03, 0.05, 'bandpass', 1900 + R() * 900, 0.09 * v);
+  } else if (on === 'leaves') {
+    burst(t, 0.14, 'highpass', 2600, 0.035 * v);
+    burst(t + 0.02, 0.1, 'lowpass', 420, 0.13 * v);
+  } else burst(t, 0.12, 'lowpass', 330, 0.16 * v);
+}
+function tone(t: number, from: number, to: number, len: number, peak: number, type: OscillatorType = 'sine'): void {
+  const { ac } = G.A, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(peak, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g);
+  g.connect(G.A.amb);
+  o.start(t);
+  o.stop(t + len + 0.05);
+}
 export function sfx(kind) {
   if (!G.A || !G.A.running) return;
   const t = G.A.ac.currentTime + 0.02;
@@ -340,6 +376,20 @@ export function sfx(kind) {
   if (kind === 'splash') {
     burst(t, 0.7, 'bandpass', 1100, 0.22);
     burst(t + 0.05, 0.3, 'lowpass', 400, 0.2);
+  }
+  if (kind === 'draw') for (let i = 0; i < 6; i++) burst(t + i * 0.09, 0.05, 'bandpass', 620 + i * 60, 0.03);
+  if (kind === 'loose') {
+    tone(t, 190, 88, 0.32, 0.2, 'triangle');
+    burst(t + 0.02, 0.24, 'bandpass', 3200, 0.07);
+  }
+  if (kind === 'crack') {
+    burst(t, 0.06, 'highpass', 1800, 0.5);
+    burst(t + 0.03, 0.5, 'lowpass', 300, 0.5);
+    tone(t + 0.05, 900, 70, 0.9, 0.12);
+  }
+  if (kind === 'plunge') {
+    burst(t, 0.9, 'lowpass', 900, 0.5);
+    burst(t + 0.2, 3.4, 'lowpass', 170, 0.34);
   }
   if (kind === 'fire') burst(t, 1.1, 'lowpass', 500, 0.25);
   if (kind === 'step') for (let i = 0; i < 4; i++) burst(t + i * 0.32, 0.09, 'lowpass', 700, 0.12);

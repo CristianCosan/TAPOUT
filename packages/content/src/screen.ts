@@ -50,6 +50,9 @@ export const CONDITION_TEXT = {
   days: (n: number) => (n === 1 ? 'One more day.' : `${n} more days.`),
 } as const;
 
+/** What a card says it did. Will is never a number. */
+export const CARD_TEXT = { will: ['steadier in yourself', 'less sure of yourself'] } as const;
+
 export const SCREEN_TEXT = {
   places: { camp: 'Camp', shore: 'Shore', woods: 'Woods' },
   here: 'You are here',
@@ -109,6 +112,8 @@ export const SETTINGS_TEXT = {
 export const PACK_TEXT = {
   title: 'What you have',
   brought: 'What you brought',
+  home: 'From home',
+  putBack: 'Put it back',
   drink: 'Drink',
   eat: (name: string) => `Eat: ${name.toLowerCase()}`,
   wear: {

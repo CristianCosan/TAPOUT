@@ -1,4 +1,5 @@
 // Everything the picture needs to know, in one plain object. The page fills it from the run; the drawing only reads it.
+import type { Beast } from './beasts.ts';
 import type { Him } from './man.ts';
 
 export type Site = 'camp' | 'shore' | 'woods';
@@ -48,6 +49,10 @@ export interface Camp {
   /** Meat lying on the ground because nothing holds it. */
   loose: number;
 }
+/** A hunt under way: prints on the ground, an animal standing there, or a blood trail. */
+export interface Hunt { state: 'tracks' | 'hot' | 'spotted' | 'trailing'; beast: Beast | null; wounded: boolean }
+/** What he brought down, where it lies, and how much is left of it. */
+export interface Kill { beast: Beast; left: number; carved: boolean }
 export interface Look {
   site: Site;
   seed: number;
@@ -82,6 +87,8 @@ export interface Look {
   berries: number;
   /** The walk-in: 0 nothing here yet .. 4 all of it. */
   arrived: number;
+  hunt: Hunt | null;
+  kill: Kill | null;
   him: Him;
 }
 

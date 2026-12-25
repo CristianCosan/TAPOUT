@@ -1,7 +1,9 @@
 // Everything works from the keyboard too. The list of keys is in the settings.
 import { packCard, travel } from './actions.ts';
+import { aiming, loose, lower } from './bow.ts';
 import { endCine, nextCine } from './cine.ts';
 import { keyBtns, modalEl } from './dom.ts';
+import { endFall } from './fall.ts';
 import { endFly } from './fly.ts';
 import { takePhone } from './hud.ts';
 import { listKeys } from './list.ts';
@@ -26,6 +28,12 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (typing) return;
+  if (aiming()) {
+    if (key === ' ' || key === 'enter') done(loose);
+    else if (key === 'escape') done(lower);
+    return;
+  }
+  if (G.FALL) return done(endFall);
   if (G.FLY) return done(endFly);
   if (G.CINE) {
     if (G.CINE.locked) return;

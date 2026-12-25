@@ -163,7 +163,7 @@ export function say(line: string, secs?: number): void {
   logEl.classList.add('on');
   SAY.t = setTimeout(() => logEl.classList.remove('on'), (secs ?? 3.2 + t.length * 0.055) * 1000);
 }
-teller.say = (t) => say(t);
+teller.say = say;
 export const hush = (): void => logEl.classList.remove('on');
 
 export function refresh(): void {

@@ -37,7 +37,7 @@ function check({ shape, low, u, size }) {
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     const t = n.textContent.trim(), e = n.parentElement;
-    if (!t || !e || e.closest('canvas,[hidden],script') || (!open && e.closest('.modal'))) continue;
+    if (!t || !e || e.closest('canvas,svg,[hidden],script') || (!open && e.closest('.modal'))) continue;
     let up = e, off = false; while (up && up !== document.body) { if (!seen(up) && getComputedStyle(up).display !== 'contents') { off = true; break; } up = up.parentElement; }
     if (off) continue;
     const px = parseFloat(getComputedStyle(e).fontSize);
@@ -66,9 +66,10 @@ function check({ shape, low, u, size }) {
 }
 (async () => {
   const browser = await chromium.launch(), home = 'file://' + path.resolve(dir, 'index.html');
-  for (const size of SIZES) {
+  // Side by side: the sizes do not depend on each other.
+  await Promise.all(SIZES.map(async (size) => {
     const [w, h] = size, tag = `${w}x${h}`;
-    if (onlySize && onlySize !== tag) continue;
+    if (onlySize && onlySize !== tag) return;
     const phone = Math.min(w, h) < 500, ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: phone, hasTouch: phone, deviceScaleFactor: 1 }), page = await ctx.newPage();
     page.on('pageerror', (e) => wrong.push(`${tag}: ${e.message}`));
     await page.goto(home); await page.waitForTimeout(1200);
@@ -76,7 +77,7 @@ function check({ shape, low, u, size }) {
       if (m) {
         if (name === 'camp') {
           await page.click('text=Start the run'); await page.waitForTimeout(500);
-          await page.click('#cineSkip').catch(() => {}); await page.waitForTimeout(400);
+          await page.click('#cineSkip', { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(400);
           await page.screenshot({ path: path.join(out, `${tag}-flyover.png`) });
           await page.evaluate(() => window.__ow.endFly()); await page.waitForTimeout(2400);
         } else await page.evaluate(() => { window.__ow.META.tipsOff = true; document.getElementById('hint').hidden = true; });
@@ -94,7 +95,7 @@ function check({ shape, low, u, size }) {
       for (const b of new Set(await page.evaluate(`(${check})(${JSON.stringify({ ...info, size })})`))) wrong.push(`${tag} ${name}: ${b}`);
     }
     await ctx.close();
-  }
+  }));
   await browser.close();
   console.log(wrong.length ? wrong.join('\n') + `\n${wrong.length} things wrong` : 'Nothing overlaps, nothing is cut off, nothing is too small.');
   process.exit(wrong.length ? 1 : 0);

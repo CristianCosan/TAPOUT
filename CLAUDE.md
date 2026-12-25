@@ -31,6 +31,8 @@ npm run shape        # plays 150 runs, prints the shape of a run and a report ca
 npm run soak         # long random runs, looking for crashes and dead ends
 npm run dev          # the page at http://localhost:5173, rebuilt on every change
 npm run build        # apps/one-winter/dist: page/ (web and Windows) and TAP-OUT-<version>.html (one file, offline)
+npm run shapes       # the built page in five sizes: nothing may overlap, be cut off or be too small
+node scripts/play.cjs apps/one-winter/dist/page   # whole runs through the real screen, clicking what a player could click
 node scripts/look.cjs apps/one-winter/dist/page <folder>   # ten pictures; look.cjs explains how to set any moment
 npm run package:win  # the Windows .exe (GitHub does this on every push to main)
 ```

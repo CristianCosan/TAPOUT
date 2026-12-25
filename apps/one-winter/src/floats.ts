@@ -44,6 +44,10 @@ export function popResult(r: Loose): void {
     if (d > 0) parts.push(`+${d} ${STORE[k] || k}`);
   }
   const now = performance.now() / 1000;
-  parts.slice(0, 5).forEach((t, i) => pops.push({ t: t.toUpperCase(), b: now + i * 0.12, i }));
+  // Above whatever is still in the air, so two quick jobs never print over each other. The oldest go when it gets crowded.
+  const up = pops.filter((p) => now - p.b < 1.8);
+  pops.splice(0, pops.length, ...up.slice(-3).map((p, i) => ({ ...p, i })));
+  const from = pops.length;
+  parts.slice(0, 5).forEach((t, i) => pops.push({ t: t.toUpperCase(), b: now + i * 0.12, i: from + i }));
 }
 export const popsUp = (): number => (G.S ? pops.length : 0);

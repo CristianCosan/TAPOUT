@@ -10,6 +10,12 @@ What was decided for you while you were away, what I would change if you say yes
   you what it did before; only the number on the screen changed.
 - **After a raid in the night** you see at once whether the shot helped, on a card, instead of reading it in the morning.
 
+- **The test-mode menu** (the buttons that jump to day 20, fill your stores and so on) is no longer in the game, because
+  the brief says nothing about tests may be in it. If you still want to use it yourself, say so and it comes back behind a
+  secret key.
+- **When you let the arrow go makes no difference to the odds.** The rules decide, as they always did. If you would like
+  a steady hand to count, that is a new rule and I need your yes.
+
 ## Ideas I left alone (say yes and I build them)
 
 - **Sleeping through it.** A player who only sleeps, without food or water, still reaches about day 20 and outlasts

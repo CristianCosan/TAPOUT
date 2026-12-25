@@ -1,6 +1,7 @@
 // Contact sheets for looking at the drawing: every pose, and each place in every season at four hours. Not part of the
 // game. `node scripts/sheets.cjs <folder>` builds this, opens it and saves the pictures.
 import { SNOW, GRASS, INK, css, mix, type Pen } from './ink.ts';
+import { ROOM, beastShadow, carcass, drawBeast, type Act, type Beast } from './beasts.ts';
 import { SPOT } from './land.ts';
 import { BARE_CAMP, type Camp, type Look, type Season, type Site } from './look.ts';
 import { FRESH, drawMan, manShadow, pose, type Him, type PoseName } from './man.ts';
@@ -8,7 +9,7 @@ import { Stage } from './stage.ts';
 
 const BASE: Look = {
   site: 'camp', seed: 4242, day: 1, hour: 12, dawn: 7, dusk: 19, season: 'autumn', snow: 0, ice: 0, frost: 0, sky: 'clear', wind: 0.12, temp: 11, fog: 0, moon: 0.35, aurora: false,
-  camp: BARE_CAMP, lines: 0, net: false, iceCache: false, holes: 0, snares: 0, felled: [], berries: 12, arrived: 4, him: FRESH,
+  camp: BARE_CAMP, lines: 0, net: false, iceCache: false, holes: 0, snares: 0, felled: [], berries: 12, arrived: 4, hunt: null, kill: null, him: FRESH,
 };
 const CAMPS: Record<Season, Partial<Camp>> = {
   autumn: { firewood: 6, logs: 3, fire: 2, tally: 2 },
@@ -95,4 +96,40 @@ export function poses(): HTMLCanvasElement {
   });
   return c;
 }
-Object.assign(window, { SHEETS: { poses, places } });
+/** Every animal: standing, moving, and doing the one thing only it does. */
+export function beasts(): HTMLCanvasElement {
+  const all = Object.keys(ROOM) as Beast[], c = document.createElement('canvas'), g = c.getContext('2d')!, acts: ReadonlyArray<readonly [string, Partial<Act>]> = [['stands', {}], ['walks', { gait: 1, gone: 40 }], ['runs', { gait: 2, gone: 70 }], ['its habit', { habit: 0.4 }]];
+  const colW = 520, rowH = 190, tall: Partial<Record<Beast, number>> = { deer: 220, moose: 310, grizzly: 250 };
+  c.width = colW * 4;
+  c.height = all.reduce((n, b) => n + (tall[b] ?? rowH), 0) + 190;
+  g.fillStyle = css(mix(SNOW, GRASS, 0.35));
+  g.fillRect(0, 0, c.width, c.height);
+  let y = 0;
+  for (const b of all) {
+    const h = tall[b] ?? rowH, k = ['deer', 'moose', 'grizzly', 'wolves'].includes(b) ? 1 : 1.9;
+    if (b === 'wolves' || b === 'grizzly') {
+      g.fillStyle = css(mix(INK, SNOW, 0.1));
+      g.fillRect(0, y, c.width, h);
+    }
+    acts.forEach(([name, more], i) => {
+      g.save();
+      g.translate(i * colW + colW / 2, y + h - 26);
+      g.scale(k, k);
+      beastShadow(g, b);
+      drawBeast(g, b, { t: 1.4, gait: 0, gone: 0, habit: 0, white: b === 'hare' && i === 3 ? 1 : 0, ...more });
+      g.restore();
+      label(g, `${b} ${name}`, i * colW + 10, y + 22);
+    });
+    y += h;
+  }
+  (['deer', 'moose', 'beaver'] as const).forEach((b, i) => {
+    g.save();
+    g.translate(i * 680 + 170, y + 150);
+    carcass(g, b, 1, false);
+    g.translate(300, 0);
+    carcass(g, b, 0.6, true);
+    g.restore();
+  });
+  return c;
+}
+Object.assign(window, { SHEETS: { poses, places, beasts } });

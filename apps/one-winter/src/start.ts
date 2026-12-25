@@ -1,5 +1,6 @@
 import { startCine } from './cine.ts';
 import { btn, cardEl, closeModal, openModal } from './dom.ts';
+import { forgetFalls } from './fall.ts';
 import { flyover } from './fly.ts';
 import { refresh } from './hud.ts';
 import { KIT_UNLOCK, PICK, kitDo, kitIcon, kitName } from './kit.ts';
@@ -133,6 +134,7 @@ export function startRun(kit) {
     SES.click('hideModal()');
   }
   syncS();
+  forgetFalls();
   saveX();
   refresh();
   const first = [[`Day 1`, `${hhmm(G.V.hour)} · ${WXL()} · ${LEFT()}`]];
@@ -150,7 +152,11 @@ export function resume() {
   delete G.OWX.flags.introStage;
   G.S = blankS();
   syncS();
+  forgetFalls();
   closeModal();
+  // What was open when he left is drawn again from the start, even when it is the very same card.
+  cardEl.dataset.v = '';
+  G.V12M = false;
   refresh();
   onView();
   if (!G.VW.modal && !G.VW.endScreen) flyover([[`Day ${G.V.day}`, `${hhmm(G.V.hour)} · ${WXL()} · ${LEFT()}`]], () => refresh());

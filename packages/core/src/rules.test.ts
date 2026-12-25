@@ -941,3 +941,84 @@ describe('honest buttons: moss, boot repair, wood and cooking say what the actio
   });
 });
 
+
+describe('more than twelve meat needs a food cache (D-145)', () => {
+  const at = (run: Run, day: number, hour: number) => Object.assign(run.state, { day, hour });
+  const meat = (run: Run) => (run.state.meatQ as Array<{ n: number }>).reduce((a, e) => a + e.n, 0);
+  it('counts what lies on the ground, and only without a cache', () => {
+    // One run at a time: the rules hold a single state.
+    const v12 = start(V12_RULES);
+    v12.call('addMeat', 18);
+    expect(v12.call('looseMeat')).toBe(0);
+    const run = start(TAPOUT_RULES);
+    run.call('addMeat', 18);
+    expect(run.call('looseMeat')).toBe(6);
+    run.state.cacheTier = 1;
+    expect(run.call('looseMeat')).toBe(0);
+  });
+  it('is said once, at camp, and never again', () => {
+    const run = start(TAPOUT_RULES);
+    at(run, 3, 10);
+    run.call('addMeat', 15);
+    run.call('nightCheck');
+    expect(modal).toContain('More than you can hang');
+    expect(modal).toContain('The other 3 lies');
+    modal = null;
+    run.call('nightCheck');
+    expect(modal).toBeNull();
+  });
+  it('goes off in half the time on the ground, while the rest keeps', () => {
+    const run = start(TAPOUT_RULES);
+    at(run, 3, 8);
+    run.call('addMeat', 20);
+    at(run, 3, 21);
+    const notes: string[] = [];
+    expect(run.call('spoilLoose', notes)).toBe(8);
+    expect(meat(run)).toBe(12);
+    expect(notes.join()).toContain('8 of the meat on the ground');
+    expect(run.call('spoilLoose', notes)).toBe(0);
+  });
+  it('is what a visitor takes first', () => {
+    const run = start(TAPOUT_RULES);
+    at(run, 5, 8);
+    run.call('addMeat', 12);
+    at(run, 5, 20);
+    run.call('addMeat', 5);
+    const notes: string[] = [];
+    run.call('applyRaid', 5, 'a wolverine', notes);
+    const q = run.state.meatQ as Array<{ n: number; abs: number }>;
+    expect(q).toHaveLength(1);
+    expect(q[0]!.n).toBe(12);
+    expect(notes.join()).toContain('what lay on the ground');
+  });
+});
+
+describe('the pack at the edge of the light (D-146)', () => {
+  const night = (rules: Readonly<RuleSet>) => {
+    const run = start(rules);
+    Object.assign(run.state, { day: 9, hour: 22 });
+    return run;
+  };
+  it('never turns up in v12, nor before day 6', () => {
+    const card = (run: Run) => (run.call('deckCard', 'wolves') as { trigger: () => boolean }).trigger();
+    expect(card(night(V12_RULES))).toBe(false);
+    const run = night(TAPOUT_RULES);
+    expect(card(run)).toBe(true);
+    run.state.day = 5;
+    expect(card(run)).toBe(false);
+  });
+  it('costs four firewood to keep them off till dawn', () => {
+    const run = night(TAPOUT_RULES);
+    run.state.stock.firewood = 9;
+    run.call('resolveCardChoice', 'wolves', 0);
+    expect(run.state.stock.firewood).toBe(5);
+    expect(modal).toContain('count what');
+  });
+  it('gets at the rack when there are no walls to trust', () => {
+    const run = night(TAPOUT_RULES);
+    Object.assign(run.state, { structure: 0, rackTier: 1 });
+    run.call('resolveCardChoice', 'wolves', 1);
+    expect(run.state.rackTier).toBe(0);
+    expect(modal).toContain('taken apart');
+  });
+});

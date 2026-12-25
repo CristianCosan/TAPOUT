@@ -70,4 +70,23 @@ Found on the way and fixed: the phone glowed from day 1, because a "no" was read
 `npm run shapes`: ten moments in five sizes, nothing overlaps, sticks out, is cut off or is too small, and nothing
 covers him or the fire. Keys, mouse and touch tried in three shapes.
 
-Next: stage 6, the lost things back, and the animals.
+## Stage 6 · The lost things, and the animals · done 25 December 2026
+
+Done: Dan speaks again: thoughts every four or five days and at moments, lines while building and hunting, the camera
+talks, with subtitles if you want them, never over a card, and everything else goes quieter while he does (`talk.ts`,
+`think.ts`). The hunt can be seen: tracks, darker when fresh, the animal standing there, you draw and let go yourself,
+blood, the kill, the bones (`life.ts`, `bow.ts`, `world/sign.ts`). Fourteen animals are drawn, each with a habit
+(`world/beasts.ts`): Roger on the same snag every morning, Betty closer every week, a marten that peeks out of your
+woodpile, wolves that are only eyes. Whoever a card is about stands in the picture. Going through the ice and off the wet
+rock are scenes (`fall.ts`). The photo, the axe tag and the bird book are in the pack. His steps sound like what he
+walks on. A hurt leg or hand is a red picture. New rules: more than 12 meat needs a cache (`meatNeedsCache`), and the
+wolves' card (`deck.ts`). Found on the way and fixed: a card that was open when you closed the game did not come back
+when you opened it again; a card said "+1 will", and will is never a number. New tool: `scripts/play.cjs` plays whole
+runs through the real screen. The slowest test file is now four that run side by side: 81 seconds became 36.
+Checked: 251 tests, parity 10 of 10 and 6 of 6, eight whole runs through the real screen in three shapes with nothing
+wrong, voices heard in three runs, pictures in `docs/pictures/stage-6/`.
+
+Known, and next: the page's own story cards are not saved and can leave a dead button behind. Stage 7 moves every card
+into the rules, where they are saved with the run.
+
+Next: stage 7, one deck.

@@ -1,5 +1,8 @@
 import { T } from './engine.ts';
+import { noEmo } from './plain.ts';
 import { G } from './state.ts';
+
+export { noEmo };
 
 export const deg = (v) => (v < 0 ? '−' + -v : v) + ' °C';
 export const dusk = () => (G.VW ? T.duskHour() : 19);
@@ -12,12 +15,6 @@ export const hhmm = (h) => {
 };
 export const clockStr = () => `${hhmm(G.S.hour)} · ${partOfDay()}`;
 export const durStr = (h) => (h < 1 ? `${Math.round(h * 60)} min` : `${h % 1 ? (h | 0) + '½' : h} h`);
-export const noEmo = (s) =>
-  String(s == null ? '' : s)
-    .replace(/(\d)\s*⚡/g, '$1 energy')
-    .replace(/[\p{Extended_Pictographic}️‍]/gu, '')
-    .replace(/[ \t]{2,}/g, ' ')
-    .replace(/^\s+|\s+$/g, '');
 export const inert = (h) => noEmo(h).replace(/\sonclick="/g, ' data-handler="');
 export const WXL = () => {
   if (!G.V) return '';

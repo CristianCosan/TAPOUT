@@ -1,4 +1,5 @@
 import { $, closeModal } from './dom.ts';
+import { endFall } from './fall.ts';
 import { him as P } from './scene.ts';
 import { refresh } from './hud.ts';
 import { LAKES, ensureScene } from './map.ts';
@@ -112,6 +113,10 @@ export function endCine() {
   if (d) d();
 }
 cineEl.addEventListener('click', (e) => {
+  if (G.FALL) {
+    endFall();
+    return;
+  }
   if (G.CINE && G.CINE.locked) return;
   if ((e.target as HTMLElement).id === 'cineSkip') {
     endCine();

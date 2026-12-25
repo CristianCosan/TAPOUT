@@ -365,8 +365,10 @@ export function resolveCardChoice(cardId?, choiceIdx?){
   hideModal();
   applyTagDeltas(choice.tagDeltas);
   const r = rand();
-  let acc = 0, outcome = choice.outcomes[choice.outcomes.length-1];
-  for (const o of choice.outcomes){ acc += o.p; if (r <= acc){ outcome = o; break; } }
+  // A card of ours may weigh its odds by how camp stands right now.
+  const outs = typeof choice.outcomes === 'function' ? choice.outcomes() : choice.outcomes;
+  let acc = 0, outcome = outs[outs.length-1];
+  for (const o of outs){ acc += o.p; if (r <= acc){ outcome = o; break; } }
   if (outcome.next === 'faceRoll'){
     S.cardHistory.push({id:card.id, day:S.day, choice:choice.label, text:'Went out to face the wolverine.'});
     resolveWolverineFace();

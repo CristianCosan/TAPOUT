@@ -8,7 +8,7 @@ import { covered } from './layout.ts';
 import { drawPops } from './floats.ts';
 import { treeOf } from './places.ts';
 import { lookNow } from './seen.ts';
-import { sfx } from './sound.ts';
+import { footstep, sfx } from './sound.ts';
 import { G } from './state.ts';
 import { FIRE, SNOW, clamp, css, lerp, smooth, type Pen } from './world/ink.ts';
 import { SPOT } from './world/land.ts';
@@ -26,6 +26,10 @@ export const him = {
   job: null as null | { d: Doing; left: number; done: () => void; began: boolean },
   /** Out of the picture: in the bag, or gone with the boat. */
   gone: false,
+  /** Held by something outside: the bow at full draw. */
+  hold: null as PoseName | null,
+  /** Where the picture looks instead of at him. */
+  eye: null as number | null,
   /** Seconds since he last did anything. */
   rest: 0,
 };
@@ -40,6 +44,8 @@ const middle = (): number => {
 
 /** After every change in the run: what there is to see now. */
 export function seeAgain(): void {
+  // While he is in the water the picture stays where he went in.
+  if (G.FALL && look) return;
   look = lookNow();
   stage.show(look);
   if (him.site !== look.site) {
@@ -118,6 +124,12 @@ function idle(L: Look): PoseName {
   return 'stand';
 }
 
+/** What is under his boots. */
+function ground(L: Look): 'snow' | 'stones' | 'leaves' | 'moss' {
+  if (L.snow > 0.25) return 'snow';
+  if (L.site === 'shore') return him.x > 610 ? 'stones' : 'moss';
+  return L.season === 'autumn' || L.season === 'late' ? 'leaves' : 'moss';
+}
 function setPose(p: PoseName, t: number): void {
   if (him.pose === p) return;
   him.was = him.last;
@@ -132,7 +144,9 @@ function moveHim(L: Look, t: number, dt: number): void {
     const slow = L.him.leg === 'hurt' ? 0.72 : L.snow > 0.6 ? 0.88 : 1, far = Math.max(1, left / 420), v = Math.min(left, dt * 235 * slow * Math.min(2.1, far));
     him.x += (dx / left) * v;
     him.y += (dy / left) * v;
+    const foot = Math.floor(him.walked / 79);
     him.walked += v;
+    if (Math.floor(him.walked / 79) !== foot) footstep(ground(L), him.site === L.site ? 1 : 0.5);
     if (Math.abs(dx) > 1) him.face = dx > 0 ? 1 : -1;
     const V = G.V, load = V ? (V.carry?.wood ?? 0) : 0;
     setPose(load > 0 ? (load > 3 ? 'carryBack' : 'carryLogs') : L.snow > 0.6 ? 'wade' : 'walk', t);
@@ -154,6 +168,11 @@ function moveHim(L: Look, t: number, dt: number): void {
       him.job = null;
       j.done();
     }
+    return;
+  }
+  if (him.hold) {
+    him.rest = 0;
+    setPose(him.hold, t);
     return;
   }
   setPose(idle(L), t);
@@ -197,6 +216,10 @@ function drawHim(g: Pen, L: Look, t: number, glow: number): void {
 
 /** Others in the picture. Each module that has some adds a source here. */
 export const cast: Array<(L: Look, t: number) => Actor[]> = [];
+/** Drawn over everything but the nearest trees: the bow's ring. */
+export const over: Array<(g: Pen, t: number) => void> = [];
+/** Drawn over all of it, trees and weather too: the water he fell into. */
+export const top: Array<(g: Pen, t: number) => void> = [];
 
 let last = 0;
 export function frame(ms: number): void {
@@ -206,6 +229,7 @@ export function frame(ms: number): void {
   const dt = clamp((ms - last) / 1000, 0, 0.08), t = ms / 1000;
   last = ms;
   stage.calm = still;
+  stage.dim = G.PREFS.dim;
   fit();
   if (G.FLY) {
     drawFly();
@@ -214,12 +238,15 @@ export function frame(ms: number): void {
   tickCine();
   if (!look || !G.S) return;
   moveHim(look, t, dt);
-  stage.follow(him.x, dt, false, middle());
+  stage.follow(him.eye ?? him.x, dt, false, him.eye === null ? middle() : 0.5);
   const L = look, actors: Actor[] = cast.flatMap((f) => f(L, t));
   if (!him.gone) actors.push({ x: him.x, y: him.y, r: 200, h: 262, draw: (g, _t, glow) => drawHim(g, L, still ? 1.2 : t, glow) });
   stage.frame(ms, actors, (g) => {
-    if (modalEl.hidden && !G.CINE && !him.job) hints(g, t);
+    if (modalEl.hidden && !G.CINE && !G.FALL && !him.job && !him.hold) hints(g, t);
     drawPops(g);
+    for (const f of over) f(g, t);
+  }, (g) => {
+    for (const f of top) f(g, t);
   });
   cardPicture(ms);
 }
@@ -248,7 +275,7 @@ function cardPicture(ms: number): void {
     c.width = Math.round(w * d);
     c.height = Math.round(h * d);
   }
-  const ww = 660, wh = (ww * h) / w, wx = clamp(him.x - ww / 2, x, x + stage.view.w - ww), wy = clamp(842 - wh, y, y + stage.view.h - wh);
+  const ww = 660, wh = (ww * h) / w, mid = him.eye === null || Math.abs(him.eye - him.x) > 240 ? him.x : him.eye, wx = clamp(mid - ww / 2, x, x + stage.view.w - ww), wy = clamp(842 - wh, y, y + stage.view.h - wh);
   c.getContext('2d')!.drawImage(live, (wx - x) * s, (wy - y) * s, ww * s, wh * s, 0, 0, c.width, c.height);
 }
 

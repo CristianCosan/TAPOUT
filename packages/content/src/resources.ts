@@ -43,7 +43,7 @@ export const UPGRADE_TEXT = {
     ],
     firepit: ['A fire on bare ground. It burns fast.', 'The stones hold the heat: fires burn longer and hotter.', 'Clay holds the heat longer still. Every stoke goes further.'],
     rack: ['Fresh meat spoils within a day or two.', 'Holds 6 lbs of meat over the smoke.', 'Sheds rain and is harder to raid. Holds 6 lbs.'],
-    cache: ['Food lies where animals can reach it.', 'Rock and timber, the lid weighted with stone.', 'Every seam sealed with clay. Nothing smells its way in.', 'Up on a platform, out of reach of anything on four legs.'],
+    cache: ['You can hang twelve meat out of reach. Anything over that lies on the ground, and goes off in half the time.', 'Rock and timber, the lid weighted with stone.', 'Every seam sealed with clay. Nothing smells its way in.', 'Up on a platform, out of reach of anything on four legs.'],
   },
   /** Every step along each path, in order. */
   steps: {

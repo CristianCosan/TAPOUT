@@ -11,7 +11,11 @@ import { nextTree, placeOf, treeOf } from './places.ts';
 import { SES, T, saveX } from './run.ts';
 import { busy, him, leave, perform, performId, walkTo } from './scene.ts';
 import { ON_THE_SPOT, doingOf, type Doing } from './doing.ts';
-import { sfx } from './sound.ts';
+import { target } from './life.ts';
+import { drawBow } from './bow.ts';
+import { keepsakeRow } from './keepsakes.ts';
+import { buildingAloud } from './think.ts';
+import { clamp } from './world/ink.ts';
 import { G } from './state.ts';
 import { clockStr, durStr, noEmo } from './words.ts';
 
@@ -139,7 +143,6 @@ export function travel(site) {
   if (!G.V || G.V.over || !modalEl.hidden || G.V.loc === site || G.FLY || G.CINE || busy()) return;
   const t = G.VW.hud.get('tab-' + site);
   if (t && t.disabled) return;
-  sfx('step');
   leave(site, () => {
     SES.click(`goTo('${site}')`);
     if (G.V.loc === site && !G.VW.modal) setTimeout(maybeEvent, 900);
@@ -212,6 +215,11 @@ export function runEntry(e, how?: Doing, after?: () => void) {
     SES.click(e.onclick);
     after?.();
   };
+  if (e.id === 'a-shot') {
+    const to = target(), dir = to && to.x < him.x ? -1 : 1, asks = !G.V.hunt.small && T.ambientTempC(false) > 0 && !G.V._introspectedShot;
+    perform(to ? { at: [clamp(to.x - dir * 330, 300, 1200), 800], face: dir, pose: 'look', secs: 0.2, sound: 'none' } : null, asks ? go : () => drawBow(go));
+    return;
+  }
   if (how) perform(how, go);
   else if (e.id === 'a-wood' && G.S.site === 'woods' && nextTree() != null) treeClick(nextTree());
   else performId(e.id, go);
@@ -318,6 +326,7 @@ export function jobCard(key, name, e) {
       if (p2 && p2.done > done && p2.done < p2.of) jobCard(key, name, e);
       else if (JSON.stringify(G.V.acts) !== a0 || !p2) closeModal();
       else jobCard(key, name, e);
+      buildingAloud(key, done + 1);
       });
     },
     'choice',
@@ -342,7 +351,8 @@ export function packCard() {
       return `<span>${kitIcon(k.id)}${kitName(k)}${w !== undefined && w < 70 ? `<i>${T.INVENTORY_TEXT.condition(w)}</i>` : ''}</span>`;
     });
   cardEl.innerHTML = `<h2>${X.title}</h2><div class="haves">${ts.map((t) => `<span>${icon(t.icon)}${t.name}<b>${t.n}</b></span>`).join('')}</div>
-   <h3>${X.brought}</h3><div class="haves">${kit.join('')}</div>`;
+   <h3>${X.brought}</h3><div class="haves">${kit.join('')}</div><h3>${X.home}</h3>`;
+  cardEl.appendChild(keepsakeRow(packCard));
   for (const t of ts) if (t.use)
     cardEl.appendChild(btn(`<b>${t.use.text === 'Drink' ? X.drink : X.eat(t.name)}</b><small>${t.words}</small>`, () => {
       closeModal();

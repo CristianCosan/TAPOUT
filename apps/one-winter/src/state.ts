@@ -30,6 +30,8 @@ interface Shown {
   hintKey: string | null;
   FLY: Loose;
   CINE: Loose;
+  /** He has gone through the ice, or off a rock. */
+  FALL: Loose;
   SCN: Loose;
   /** The sound engine, once a click has allowed it. */
   A: Loose;
@@ -56,6 +58,7 @@ export const G: Shown = {
   hintKey: null,
   FLY: null,
   CINE: null,
+  FALL: null,
   SCN: null,
   A: null,
   lastPuff: 0,

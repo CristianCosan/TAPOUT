@@ -120,6 +120,10 @@ export interface RuleSet {
   thermometer: boolean;
   /** Brief A6 and 10.3: a line is only said when it is true, and rests twelve days before it comes back. */
   trueLines: boolean;
+  /** Brief 6.3 (D-145): without a food cache, what you hold over twelve meat lies on the ground: it goes off in half the time and it is the first thing a visitor takes. */
+  meatNeedsCache: boolean;
+  /** Brief 11 (D-146): one deck of cards for the whole game, dealt all day, with the ten the brief wrote. */
+  oneDeck: boolean;
 }
 
 export const V12_RULES: Readonly<RuleSet> = Object.freeze({
@@ -179,6 +183,8 @@ export const V12_RULES: Readonly<RuleSet> = Object.freeze({
   trueEndings: false,
   thermometer: false,
   trueLines: false,
+  meatNeedsCache: false,
+  oneDeck: false,
 });
 
 export const TAPOUT_RULES: Readonly<RuleSet> = Object.freeze(

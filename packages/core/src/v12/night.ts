@@ -13,7 +13,7 @@ import { cardSchedulerTick } from './cards.ts';
 import { healthCeiling, phaseOf, settleWarmth, warmthDrainRate, warmthLevel, weightLossPct } from './cost.ts';
 import { directorTick, markSetback } from './director.ts';
 import { endGame, showNightModal } from './endings.ts';
-import { addBerries, makeSick, meatCount, takeMeat } from './food.ts';
+import { addBerries, looseMeat, makeSick, meatCount, spoilLoose, takeLoose, takeMeat } from './food.ts';
 import { clamp, dawnHour, hh, nowAbs, pick, roundDisplay } from './helpers.ts';
 import { hasTrait, pickDailyMonologue, pickDawnLine, pickDream } from './interior.ts';
 import { maybeEnvironmentalArc, medicalArcDailyTick } from './medical.ts';
@@ -346,7 +346,8 @@ export function nightlyRaid(notes?){
   return false;
 }
 export function applyRaid(steal?, raiderName?, notes?){
-  const fromMeat = takeMeat(Math.min(steal, meatCount()));
+  const offGround = Math.min(steal, looseMeat());
+  const fromMeat = takeLoose(offGround) + takeMeat(Math.min(steal - offGround, meatCount()));
   let remaining = steal - fromMeat;
   if (remaining>0){ const fromSmoked = takeSmoked(Math.min(remaining, S.smoked)).got; remaining -= fromSmoked; }
   const taken = steal - remaining;
@@ -380,6 +381,7 @@ export function applyRaid(steal?, raiderName?, notes?){
   } else {
     notes.push(`🦡 Raided. A wolverine got into your stores in the dark. −${taken} meat.`);
   }
+  if (offGround > 0) notes.push(offGround >= taken ? 'It took what lay on the ground and did not trouble with the rest.' : 'It started with what lay on the ground.');
 }
 export function resolveRaidShot(shoot?){
   if (!S.pendingRaid) return;
@@ -440,6 +442,7 @@ export function finishNight(notes?){
   S.hour = RULES.sirNights ? dawnHour() : ((S._bedtimeHour||22) + 6) % 24;
   S.mealsToday = 0; S.darkLogged = false; S.playedToday = false; S.restsToday = 0; S.confessedToday = false; S.sitsToday = 0;
   S.treeMarkedToday = false; S.washedToday = false;
+  if (RULES.meatNeedsCache) spoilLoose(notes);
   S.energyDebt = 0; S.kcalIntake = 0; S.kcalBurn = 0;
   noteWetDay();
   S.exposureToday = 0;

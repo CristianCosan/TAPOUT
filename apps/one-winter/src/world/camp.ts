@@ -24,6 +24,7 @@ function cap(g: Pen, pts: readonly Pt[], L: Look, thick = 9): void {
 
 export function drawCampProps(g: Pen, L: Look): void {
   const c = L.camp, r = rng(L.seed + 11);
+  snag(g, L);
   if (L.arrived >= 2) shelter(g, L, r);
   if (L.arrived >= 4) {
     cache(g, L);
@@ -41,6 +42,27 @@ export function drawCampProps(g: Pen, L: Look): void {
     if (c.pot && L.arrived >= 4 && !(c.stove && c.structure >= 3)) pot(g, L);
   }
   if (L.arrived >= 3 && c.structure + c.dugout < 1) pack(g, S.pack[0], S.pack[1], L);
+}
+
+/** Bare, grey and a head taller than anything he will build. */
+function snag(g: Pen, L: Look): void {
+  const [x, y] = S.snag, bark = mix(mix(SNOW, GRASS, 0.5), INK, 0.34);
+  shade(g, x + 4, y + 3, 30, 6);
+  limb(g, [[x + 6, y - 150], [x + 34, y - 174], [x + 58, y - 178]], 5.5, bark, 0.55, 1.4);
+  limb(g, [[x - 5, y - 104], [x - 28, y - 122], [x - 44, y - 123]], 5, bark, 0.55, 1.4);
+  limb(g, [[x - 2, y - 178], [x - 22, y - 200]], 4, bark, 0.5, 1.2);
+  path(g, [[x - 13, y + 3], [x - 9, y - 90], [x - 7, y - 196], [x - 2, y - 226], [x + 3, y - 208], [x + 6, y - 222], [x + 8, y - 150], [x + 11, y - 70], [x + 15, y + 3]]);
+  fillEdge(g, bark, 0.6, 1.8);
+  for (let i = 0; i < 5; i++) line(g, [[x - 6 + i * 3.4, y - 16 - i * 9], [x - 5 + i * 2.6, y - 84 - (i % 3) * 34]], 1.2, css(INK, 0.28));
+  dot(g, x + 1, y - 128, 4, 7);
+  fillEdge(g, INK, 0.9, 1);
+  if (L.snow > 0.05) {
+    g.fillStyle = css(SNOW, 0.95);
+    soft(g, [[x + 22, y - 169], [x + 36, y - 178 - L.snow * 4], [x + 60, y - 181 - L.snow * 3], [x + 58, y - 179], [x + 36, y - 174]]);
+    g.fill();
+    soft(g, [[x - 24, y - 122], [x - 30, y - 126 - L.snow * 4], [x - 46, y - 126 - L.snow * 3], [x - 44, y - 124]]);
+    g.fill();
+  }
 }
 
 function logWall(g: Pen, x0: number, x1: number, base: number, rows: number, d: number, moss: number, r: () => number): void {

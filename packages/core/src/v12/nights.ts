@@ -2,6 +2,7 @@
 // When it starts to get dark a card says that being up at night costs more energy; it costs more each hour;
 // at midnight you drag yourself back to the shelter and sleep, and wake more tired; every morning starts at dawn.
 import { duskFear, showZeroMoment } from './asks.ts';
+import { looseNotice } from './food.ts';
 import { duskHour } from './helpers.ts';
 import { RULES } from './rules.ts';
 import { S } from './state.ts';
@@ -26,6 +27,7 @@ export function nightCheck(){
     return true;
   }
   if (showZeroMoment()) return true;
+  if (looseNotice()) return true;
   if (S.hour >= darkHour() && S.darkNoticeDay !== S.day){
     S.darkNoticeDay = S.day;
     const fear = duskFear();

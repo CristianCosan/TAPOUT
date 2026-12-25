@@ -48,7 +48,7 @@ const THIGH = 45, SHIN = 45, UPPER = 33, FORE = 33;
 const rad = (d: number): number => (d * Math.PI) / 180;
 
 /** The middle joint of two bones reaching from a to b. */
-function bend(a: Pt, b: Pt, l1: number, l2: number, dir: number): { j: Pt; end: Pt } {
+export function bend(a: Pt, b: Pt, l1: number, l2: number, dir: number): { j: Pt; end: Pt } {
   let dx = b[0] - a[0], dy = b[1] - a[1];
   let d = Math.hypot(dx, dy) || 0.001;
   const max = (l1 + l2) * 0.995;

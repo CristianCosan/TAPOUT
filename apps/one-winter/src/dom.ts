@@ -37,7 +37,7 @@ export function closeModal() {
   cardEl.scrollTop = 0;
 }
 /** Puts a line under the picture. hud.ts says how. */
-export const teller = { say: (_t: string): void => {} };
+export const teller = { say: (_t: string, _secs?: number): void => {} };
 export function log(t: string): void {
   teller.say(t);
 }

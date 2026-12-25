@@ -13,6 +13,7 @@ export * from './buildTasks.ts';
 export * from './inventory.ts';
 export * from './hunt.ts';
 export * from './fall.ts';
+export * from './life.ts';
 export * from './farewell.ts';
 export * from './book.ts';
 export * from './screen.ts';

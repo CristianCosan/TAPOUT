@@ -1,10 +1,18 @@
 import { ACTIONS, avail, doAction, spotOf, travel, treeClick } from './actions.ts';
-import { SCREEN_TEXT } from '@tapout/content';
+import { LIFE_TEXT, SCREEN_TEXT } from '@tapout/content';
+import { aiming, loose } from './bow.ts';
+import { say } from './hud.ts';
+import { beastAt, lookAt } from './life.ts';
+import { talking } from './talk.ts';
+import { lookingAt } from './think.ts';
 import { modalEl, tip } from './dom.ts';
 import { light } from './list.ts';
 import { exitAt, treeAt, treeOf } from './places.ts';
 import { busy, hurry, live, stage, walkTo } from './scene.ts';
 import { G } from './state.ts';
+
+/** What a place is called in his thoughts. */
+const LOOK: Record<string, string> = { 'camp:crate': 'camera', 'camp:fire': 'fire', 'camp:shelter': 'shelter', 'shore:rock': 'water', 'shore:line': 'point', 'woods:snag': 'ridge' };
 
 export function toCanvas(e) {
   const r = live.getBoundingClientRect();
@@ -31,7 +39,7 @@ export function hitTest(x, y) {
 }
 live.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse') return;
-  if (!modalEl.hidden || !G.S) {
+  if (!modalEl.hidden || !G.S || aiming() || G.FALL) {
     tip.hidden = true;
     return;
   }
@@ -52,8 +60,13 @@ live.addEventListener('pointermove', (e) => {
     tip.textContent = 'Fell this spruce';
     if (t) tipAt(t.x, t.b - t.h + 60);
   } else {
-    const ex = exitAt(x, y);
-    if (ex) {
+    const near = beastAt(x, y), ex = exitAt(x, y);
+    if (near) {
+      tip.hidden = false;
+      tip.textContent = LIFE_TEXT[near.who].name;
+      tipAt(near.x, near.y - 6);
+      live.style.cursor = 'pointer';
+    } else if (ex) {
       tip.hidden = false;
       tip.textContent = `To the ${SCREEN_TEXT.places[ex].toLowerCase()}`;
       tipAt(x, y);
@@ -68,7 +81,11 @@ live.addEventListener('pointerleave', () => {
   tip.hidden = true;
 });
 live.addEventListener('click', (e) => {
-  if (!G.S || G.FLY || G.CINE) return;
+  if (!G.S || G.FLY || G.CINE || G.FALL) return;
+  if (aiming()) {
+    loose();
+    return;
+  }
   if (busy()) {
     hurry();
     return;
@@ -76,7 +93,14 @@ live.addEventListener('click', (e) => {
   const [x, y] = toCanvas(e),
     id = hitTest(x, y);
   if (id) {
+    lookingAt(LOOK[id] ?? id);
     doAction(id);
+    return;
+  }
+  const near = beastAt(x, y);
+  if (near) {
+    lookingAt(near.who === 'roger' ? 'raven' : near.who === 'betty' ? 'jay' : near.who);
+    if (!talking()) say(lookAt(near.who));
     return;
   }
   const ex = exitAt(x, y);

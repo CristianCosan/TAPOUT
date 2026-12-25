@@ -1,5 +1,5 @@
 // Pictures of the drawing itself: every pose of the man, and each place in five seasons at four hours.
-//   node scripts/sheets.cjs <output folder>
+//   node scripts/sheets.cjs <output folder> [one of them]
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright'), { build } = require('esbuild');
 
@@ -12,7 +12,8 @@ const { chromium } = require('playwright'), { build } = require('esbuild');
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setContent('<body style="margin:0"></body>');
   await page.addScriptTag({ content: js.outputFiles[0].text });
-  for (const [name, call] of [['poses', 'poses()'], ['camp', "places('camp')"], ['shore', "places('shore')"], ['woods', "places('woods')"]]) {
+  const only = process.argv[3];
+  for (const [name, call] of [['poses', 'poses()'], ['beasts', 'beasts()'], ['camp', "places('camp')"], ['shore', "places('shore')"], ['woods', "places('woods')"]].filter((q) => !only || q[0] === only)) {
     const url = await page.evaluate(`SHEETS.${call}.toDataURL('image/jpeg', 0.86)`);
     fs.writeFileSync(path.join(out, name + '.jpg'), Buffer.from(url.split(',')[1], 'base64'));
     console.log(name + '.jpg');

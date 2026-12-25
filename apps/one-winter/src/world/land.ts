@@ -10,6 +10,8 @@ export const SPOT = {
   camp: {
     ground: 742, cache: [312, 742], pile: [402, 750], stump: [482, 782], shelter: [622, 730], pack: [716, 756], seat: [784, 762], fire: [884, 760], pot: [940, 768], refl: [972, 752],
     rack: [1062, 730], crate: [1172, 760], post: [1226, 734],
+    /** A dead tree behind the shelter. The raven has the top branch. */
+    snag: [506, 702],
   },
   shore: { ground: 748, bush: [360, 716], drift: [470, 792], lines: [[640, 742], [735, 762], [830, 784]], net: [930, 800], rock: [990, 768], hole: [1090, 726], landing: [780, 770] },
   woods: { ground: 742, deadfall: [600, 746], snag: [806, 740], snares: [[950, 756], [1052, 748], [1150, 758]], trail: [1090, 742] },

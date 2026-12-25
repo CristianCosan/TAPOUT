@@ -4,6 +4,7 @@ import { drawCampProps, drawFire } from './camp.ts';
 import { H, SPOT, W, drawFront, drawLand, drawSky } from './land.ts';
 import { ambient, drawAurora, drawMoonAndStars, pool, tint, vignette } from './light.ts';
 import { night, type Look } from './look.ts';
+import { drawSign } from './sign.ts';
 import { drawShoreProps, drawWoodsProps } from './wild.ts';
 import { air, fogBanks, letGo, roofDrips, smoke, splashes, water } from './weather.ts';
 
@@ -40,6 +41,8 @@ export class Stage {
   readonly view: View = { x: 0, y: 0, w: W, h: H, s: 1 };
   /** Less movement: nothing drifts, flickers or sways. */
   calm = false;
+  /** The fire burns without flickering. */
+  dim = false;
   private g: Pen;
   private pw = 0;
   private ph = 0;
@@ -118,6 +121,7 @@ export class Stage {
     if (L.site === 'camp') drawCampProps(raw.g, L);
     else if (L.site === 'shore') drawShoreProps(raw.g, L);
     else drawWoodsProps(raw.g, L);
+    drawSign(raw.g, L);
     yield;
     const land = sheet(w, h);
     land.g.drawImage(raw.c, 0, 0);
@@ -177,7 +181,8 @@ export class Stage {
     const dx = f ? f.x - a.x : 0, near = f ? clamp(1 - Math.hypot(dx, (a.y - f.y - 40) * 1.4) / (f.size * 1.12), 0, 1) : 0, glow = near * n * (f?.k ?? 0);
     const paint = (q: Sheet, lit: boolean): void => {
       q.g.setTransform(1, 0, 0, 1, 0, 0);
-      q.g.clearRect(0, 0, w, h);
+      // A little wider than the sprite, so nothing of the last one shines through at its edge.
+      q.g.clearRect(0, 0, w + 4, h + 4);
       q.g.setTransform(s, 0, 0, s, a.r * s, a.h * s);
       a.draw(q.g, t, lit ? glow : 0);
     };
@@ -205,7 +210,7 @@ export class Stage {
     this.g.drawImage(this.sprite.c, 0, 0, w, h, a.x - a.r, a.y - a.h, w / s, h / s);
   }
 
-  frame(ms: number, actors: readonly Actor[], over?: (g: Pen, t: number) => void): void {
+  frame(ms: number, actors: readonly Actor[], over?: (g: Pen, t: number) => void, top?: (g: Pen, t: number) => void): void {
     const t0 = performance.now(), t = this.calm ? 40 : ms / 1000, dt = clamp((ms - this.last) / 1000, 0, 0.1);
     this.last = ms;
     this.refresh(dt);
@@ -231,7 +236,7 @@ export class Stage {
     }
     fogBanks(g, L, t);
     air(g, L, t, 0, this.calm);
-    const n = night(L), f = firelight(L), flick = this.calm ? 0.92 : 0.86 + 0.09 * Math.sin(t * 9.3) + 0.05 * Math.sin(t * 23.7 + 1);
+    const n = night(L), f = firelight(L), flick = this.calm || this.dim ? 0.92 : 0.86 + 0.09 * Math.sin(t * 9.3) + 0.05 * Math.sin(t * 23.7 + 1);
     if (N.lit && f) {
       g.setTransform(1, 0, 0, 1, 0, 0);
       this.blit(N.lit.c, clamp(n * 1.15, 0, 1) * flick * (this.old ? k : 1));
@@ -276,6 +281,7 @@ export class Stage {
     g.globalAlpha = 1;
     world();
     air(g, L, t, 2, this.calm);
+    top?.(g, t);
     g.setTransform(1, 0, 0, 1, 0, 0);
     this.paper();
     this.cost = performance.now() - t0;

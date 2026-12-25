@@ -19,6 +19,7 @@ import * as gear from './v12/gear.ts';
 import * as late from './v12/late.ts';
 import * as ice from './v12/ice.ts';
 import * as moreCards from './v12/moreCards.ts';
+import * as deck from './v12/deck.ts';
 import * as helpers from './v12/helpers.ts';
 import * as interior from './v12/interior.ts';
 import * as medical from './v12/medical.ts';
@@ -48,7 +49,7 @@ import * as farewell from './v12/farewell.ts';
 export type { HomeThread } from './v12/home.ts';
 
 const MODULES = [
-  breakSequence, breakdown, camp, cards, cost, director, endingSequences, endings, food, gear, ice, late, moreCards, helpers,
+  breakSequence, breakdown, camp, cards, cost, director, endingSequences, endings, food, gear, ice, late, moreCards, deck, helpers,
   interior, medical, modifiers, night, person, recorder, resolve, rules, setup, shore, tags, threads,
   travel, tuning, woods, worry, panel, home, letters, testMode, jobs, nights, asks, farewell,
 ];

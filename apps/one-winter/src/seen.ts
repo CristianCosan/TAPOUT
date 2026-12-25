@@ -2,8 +2,9 @@
 // thing it counts can never disagree.
 import { T } from './run.ts';
 import { G } from './state.ts';
-import { BARE_CAMP, type Camp, type Look, type Season, type Sky } from './world/look.ts';
+import { BARE_CAMP, type Camp, type Hunt, type Kill, type Look, type Season, type Sky } from './world/look.ts';
 import { FRESH, type Him } from './world/man.ts';
+import { beastOf } from './world/beasts.ts';
 
 const has = (k: string): boolean => !!G.V?.kit?.has?.(k);
 /** How far the next step of a build has come, 0..1 within its tier. */
@@ -78,6 +79,17 @@ export function himNow(): Him {
   };
 }
 
+/** Where he is with an animal. Only shown where he could act on it: the same places the buttons are. */
+function huntNow(): Hunt | null {
+  const h = G.V.hunt;
+  if (!h || h.state === 'none' || !(G.VW?.panel ?? []).some((e) => ['a-follow', 'a-shot', 'a-trail'].includes(e.id) && e.visible && (e.loc === 'all' || String(e.loc).includes(G.V.loc)))) return null;
+  return { state: h.state, beast: beastOf(h.species), wounded: !!h.wounded };
+}
+function killNow(site: string): Kill | null {
+  const k = G.V.killSite, beast = k ? beastOf(k.species) : null;
+  return k && beast && k.loc === site ? { beast, left: Math.round((k.meatRemaining / Math.max(1, k.meatTotal)) * 10) / 10, carved: !!k.carved } : null;
+}
+
 const SKIES: Record<string, Sky> = { clear: 'clear', cold: 'clear', overcast: 'overcast', rain: 'rain', snow: 'snow', storm: 'storm' };
 
 export function lookNow(): Look {
@@ -85,7 +97,7 @@ export function lookNow(): Look {
   if (!V) {
     return {
       site: 'camp', seed, day: 1, hour: 6.6, dawn: 6.5, dusk: 19, season: 'autumn', snow: 0, ice: 0, frost: 0, sky: 'clear', wind: 0.12, temp: 10, fog: 0.6, moon: 0.3, aurora: false,
-      camp: BARE_CAMP, lines: 0, net: false, iceCache: false, holes: 0, snares: 0, felled: [], berries: 12, arrived: stage ?? 0, him: FRESH,
+      camp: BARE_CAMP, lines: 0, net: false, iceCache: false, holes: 0, snares: 0, felled: [], berries: 12, arrived: stage ?? 0, hunt: null, kill: null, him: FRESH,
     };
   }
   const season = T.seasonNow() as Season, since = Math.max(0, V.day - (V.iceFrom ?? V.zeroCrossDay ?? V.day)), dawn = T.dawnHour(), dusk = T.duskHour();
@@ -119,6 +131,8 @@ export function lookNow(): Look {
     felled: G.OWX?.felled ?? [],
     berries: season === 'autumn' ? 12 : season === 'late' ? 7 : season === 'frost' ? 4 : season === 'snow' ? 2 : 0,
     arrived: stage ?? 4,
+    hunt: huntNow(),
+    kill: killNow(site),
     him: himNow(),
   };
 }

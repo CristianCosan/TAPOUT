@@ -37,6 +37,9 @@ const PICS: Record<string, string> = {
   tinder: `<path d="M12 21C8 15 5 11 5 5M12 21c-1-7-1-12 0-18M12 21c4-6 7-10 7-16M12 21C10 14 8 10 8.500 4M12 21c2-7 4-11 3.500-17" stroke="${D2}" stroke-width="1.700" fill="none" stroke-linecap="round"/><path d="M8 16h8" stroke="${C}" stroke-width="2"/>`,
   hide: `<path d="M5 3l4 2h6l4-2 1 5-2.500 3 2.500 8-5 2-3-3-3 3-5-2 2.500-8L4 8z" fill="${H}"/>`,
   arrows: `<path d="M4 20 19 5M8 21 21 8M3 16 16 3" stroke="${D2}" stroke-width="1.600"/><path d="M19 5l2.500-2.500M21 8l1.500-3.500M16 3l3-1.500" stroke="${S}" stroke-width="3" stroke-linecap="round"/><path d="M3 21l3-1-2-2z" fill="${C}"/>`,
+  // Hurt.
+  leg: `<path d="M8.500 2h6l-.6 8.500.2 6.500 5.400 2.200V22H8.200l.2-8z" fill="${C}"/><path d="M8.300 12.500l5.800 1.600M8.300 15.500l5.800 1.600" stroke="${W}" stroke-width="2" stroke-linecap="round"/>`,
+  hand: `<path d="M8 22v-7L4 10.500a1.700 1.700 0 0 1 2.500-2.200L8.500 10V4a1.600 1.600 0 0 1 3.200 0V2.800a1.600 1.600 0 0 1 3.200 0V4.500a1.500 1.500 0 0 1 3 0v3a1.400 1.400 0 0 1 2.800 0V14c0 3-1.200 4.500-2.700 5.500V22z" fill="${C}"/><path d="M7.500 18.500 18.500 17M8 21 18 19.800" stroke="${W}" stroke-width="1.800" stroke-linecap="round"/>`,
   // Building.
   hut: `<path d="M2 11 12 3l10 8-1.500 2L12 6.500 3.500 13z" fill="${L}"/><path d="M5 12.500 12 7l7 5.500V21H5z" fill="${D}"/><path d="M5 15h14M5 18h14" stroke="${K}" stroke-opacity=".4" stroke-width="1"/><rect x="13" y="14" width="4" height="7" fill="${K}"/>`,
   shovel: `<path d="M12 2v11" stroke="${D2}" stroke-width="2.600" stroke-linecap="round"/><path d="M8.500 2.500h7" stroke="${D2}" stroke-width="2.200" stroke-linecap="round"/><path d="M7 12.500h10v4a5 5.500 0 0 1-10 0z" fill="${S}"/>`,
@@ -123,5 +126,5 @@ export const ACTION_ICON: Record<string, string> = {
 /** Pictures for the conditions, by their id in modifiers.ts. */
 export const CONDITION_ICON: Record<string, string> = {
   onARoll: 'meal', wallsAtLast: 'hut', aCold: 'shiver', salvageClock: 'hour', salvageClockTip: 'hour', vow: 'candle', wolverineFreeNights: 'cache', homesick: 'home', soakedThrough: 'thirst', betty: 'jay', nightFright: 'dread', moldyStock: 'mould',
-  rotStreakTip: 'mould', shiveringTip: 'shiver', energyDebtTip: 'battery', wetBedding: 'bed', coldSnap: 'ice', medical: 'bandage', ankle: 'boot', wrist: 'bandage', wet: 'thirst', wolf: 'paw', tooth: 'tooth',
+  rotStreakTip: 'mould', shiveringTip: 'shiver', energyDebtTip: 'battery', wetBedding: 'bed', coldSnap: 'ice', medical: 'bandage', ankle: 'leg', wrist: 'hand', wet: 'thirst', wolf: 'paw', tooth: 'tooth',
 };

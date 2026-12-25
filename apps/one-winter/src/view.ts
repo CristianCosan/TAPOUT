@@ -1,12 +1,14 @@
 import { showEnd, showV12, stopScene } from './cards.ts';
 import { bedCine } from './cine.ts';
 import { closeModal } from './dom.ts';
+import { justFell } from './fall.ts';
 import { flyover } from './fly.ts';
 import { refresh } from './hud.ts';
 import { popResult } from './floats.ts';
 import { showOWCard } from './nightcards.ts';
 import { SES, T, save, saveX, syncS } from './run.ts';
 import { music } from './sound.ts';
+import { noticeThoughts } from './think.ts';
 import { G } from './state.ts';
 import { LEFT, WXL, hhmm } from './words.ts';
 
@@ -15,6 +17,12 @@ export function onView() {
   const before = G.S ? G.S.day : 0;
   syncS();
   if (!G.V) return;
+  noticeThoughts();
+  if (justFell(onView) || G.FALL) {
+    refresh();
+    save();
+    return;
+  }
   if (G.VW.modal && /forcedSleep\(\)/.test(G.VW.modal)) {
     refresh();
     if (!G.CINE) bedCine();
